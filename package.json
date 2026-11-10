@@ -1,0 +1,21 @@
+{
+  "name": "green-light",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Forge app that answers 'is this release safe to ship?' from Teamwork Graph evidence",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "fast-check": "^3.23.0",
+    "typescript": "^5.7.0",
+    "vitest": "^2.1.0"
+  }
+}
