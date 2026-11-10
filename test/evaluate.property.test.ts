@@ -165,9 +165,12 @@ describe("evaluateRelease properties", () => {
     );
   });
 
-  it("adding an item never makes the release verdict better", () => {
+  // An added item that links the rollback runbook may clear the release-level no-runbook
+  // finding, so that is the one way a new item can improve the verdict; it is excluded here.
+  it("adding an item without a runbook never makes the release verdict better", () => {
     fc.assert(
-      fc.property(releaseArb, workItem("GL-99"), (rel, extra) => {
+      fc.property(releaseArb, workItem("GL-99"), (rel, raw) => {
+        const extra = { ...raw, documents: raw.documents.filter((d) => d.kind !== "runbook") };
         const before = evaluateRelease(rel);
         const after = evaluateRelease({ ...rel, items: [...rel.items, extra] });
         if (rel.items.length > 0) {
