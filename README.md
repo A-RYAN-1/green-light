@@ -21,7 +21,7 @@ For a Jira release it follows each work item through the Teamwork Graph (pull re
 
 ## Try it
 
-Nothing is hosted yet: the app needs a free Atlassian developer site to install into. Today the rules
+Not deployed yet: the app needs a free Atlassian developer site to install into. Today the rules
 engine runs from its tests (see [Run it locally](#run-it-locally)).
 
 ## Features
