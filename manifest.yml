@@ -1,14 +1,30 @@
 modules:
   jira:projectPage:
-    - key: green-light-hello-world-project-page
+    - key: green-light-release-page
       resource: main
       resolver:
         function: resolver
       render: native
-      title: green-light
+      title: Green Light
   function:
     - key: resolver
       handler: index.handler
+    # Demo seeding (scripts/seed-demo.mjs) adds a webtrigger here for one run; see the script header.
+  devops:buildInfoProvider:
+    - key: green-light-demo-builds
+      name:
+        value: Green Light demo CI
+      homeUrl: https://github.com/A-RYAN-1/green-light
+  devops:deploymentInfoProvider:
+    - key: green-light-demo-deployments
+      name:
+        value: Green Light demo deploys
+      homeUrl: https://github.com/A-RYAN-1/green-light
+  devops:developmentInfoProvider:
+    - key: green-light-demo-devinfo
+      name:
+        value: Green Light demo code
+      homeUrl: https://github.com/A-RYAN-1/green-light
 resources:
   - key: main
     path: src/frontend/index.jsx
@@ -21,3 +37,6 @@ app:
 permissions:
   scopes:
     - read:jira-work
+    - write:build-info:jira
+    - write:deployment-info:jira
+    - write:dev-info:jira
