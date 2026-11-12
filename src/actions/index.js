@@ -1,4 +1,3 @@
-import { asUser, assumeTrustedRoute } from '@forge/api';
 import { kvs } from '@forge/kvs';
 import { evaluateRelease } from '../../dist/engine/index.js';
 import { RestEvidenceSource, SourceError } from '../../dist/sources/index.js';
@@ -9,7 +8,6 @@ import {
   blockersOf,
   verdictText,
   releaseNotesDraft,
-  blockerComment,
 } from '../../dist/captain/captain.js';
 
 // Rovo calls these with the action inputs as the payload. They run as the asking user.
@@ -68,23 +66,4 @@ export const listBlockers = guarded(async (payload) => {
 export const draftReleaseNotes = guarded(async (payload) => {
   const { version, result, releaseDate, checkedAt } = await load(payload);
   return { ok: true, version: version.name, checkedAt, markdown: stale(checkedAt) + '\n\n' + releaseNotesDraft(result, releaseDate) };
-});
-
-export const commentOnBlocker = guarded(async (payload) => {
-  const itemKey = String(payload?.itemKey ?? '').trim().toUpperCase();
-  if (!itemKey) throw new CaptainError('Which work item should I comment on?');
-  const projectKey = itemKey.split('-')[0];
-  const { result } = await load({ projectKey, version: payload?.version });
-  const blocker = blockersOf(result).find((b) => b.key === itemKey);
-  if (!blocker) return { ok: false, error: `${itemKey} is not blocking ${result.name}; no comment posted.` };
-  const text = blockerComment(blocker);
-  const res = await asUser().requestJira(assumeTrustedRoute(`/rest/api/3/issue/${encodeURIComponent(itemKey)}/comment`), {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({
-      body: { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] },
-    }),
-  });
-  if (!res.ok) return { ok: false, error: `Jira refused the comment (${res.status}).` };
-  return { ok: true, itemKey, posted: text };
 });
