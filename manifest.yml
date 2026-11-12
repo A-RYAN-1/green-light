@@ -18,3 +18,6 @@ app:
     memoryMB: 256
     architecture: arm64
   id: ari:cloud:ecosystem::app/18a0e274-2c1a-494e-af69-ae6dbdd17100
+permissions:
+  scopes:
+    - read:jira-work
