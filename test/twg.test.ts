@@ -179,3 +179,15 @@ describe("TwgEvidenceSource on the seeded demo release", () => {
     await expect(source.loadRelease({ versionId: "1 OR 1=1", projectKey: "MOBL" })).rejects.toBeInstanceOf(SourceError);
   });
 });
+
+describe("describeErrors", () => {
+  it("collapses null-node errors into one line with the artifact count", async () => {
+    const one = (i: number) => ({
+      message: `The field at path '/jiraWorkItemDevelopmentArtifacts/edges[${i}]/node' was declared as a non null type, but the code involved in retrieving data has wrongly returned a null value.`,
+    });
+    const graph: GraphApi = { query: async () => ({ errors: [one(0), one(1), one(1), one(4)] }) };
+    await expect(new TwgReader(graph, CLOUD).read(ref("MOBL-58"))).rejects.toThrow(
+      "Teamwork Graph lists 3 development artifacts on MOBL-58 but could not return them",
+    );
+  });
+});

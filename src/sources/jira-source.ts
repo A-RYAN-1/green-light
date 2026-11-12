@@ -34,7 +34,7 @@ interface JiraIssue {
   fields: {
     summary?: string;
     labels?: string[];
-    status?: { statusCategory?: { key?: string } };
+    status?: { name?: string; statusCategory?: { key?: string } };
     assignee?: { accountId?: string; displayName?: string } | null;
   };
 }
@@ -134,6 +134,7 @@ export class JiraEvidenceSource implements EvidenceSource {
         summary: issue.fields.summary ?? issue.key,
         url,
         status: mapStatusCategory(issue.fields.status?.statusCategory?.key),
+        ...(issue.fields.status?.name ? { statusName: issue.fields.status.name } : {}),
         ...(assignee?.accountId
           ? { owner: { id: assignee.accountId, displayName: assignee.displayName ?? assignee.accountId, awayDays: [] } }
           : {}),
