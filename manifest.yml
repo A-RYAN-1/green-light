@@ -1,0 +1,20 @@
+modules:
+  jira:projectPage:
+    - key: green-light-hello-world-project-page
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: green-light
+  function:
+    - key: resolver
+      handler: index.handler
+resources:
+  - key: main
+    path: src/frontend/index.jsx
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/18a0e274-2c1a-494e-af69-ae6dbdd17100
