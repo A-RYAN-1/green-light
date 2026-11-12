@@ -28,6 +28,13 @@ modules:
         - check-release
         - list-blockers
         - draft-release-notes
+  rovo:mcp:
+    - key: green-light-mcp
+      name: Green Light
+      tools:
+        - check-release
+        - list-blockers
+        - draft-release-notes
   action:
     - key: check-release
       name: Check release
