@@ -9,6 +9,7 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
+    "build": "tsc -p tsconfig.build.json",
     "test": "vitest run --passWithNoTests",
     "test:watch": "vitest"
   },
@@ -19,6 +20,7 @@
     "vitest": "^2.1.0"
   },
   "dependencies": {
+    "@forge/api": "^8.5.0",
     "@forge/bridge": "^7.3.0-next.12",
     "@forge/react": "^12.5.0-next.2",
     "@forge/resolver": "^2.0.2",
