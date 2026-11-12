@@ -9,6 +9,93 @@ modules:
   function:
     - key: resolver
       handler: index.handler
+    - key: check-release-fn
+      handler: index.checkRelease
+    - key: list-blockers-fn
+      handler: index.listBlockers
+    - key: draft-notes-fn
+      handler: index.draftReleaseNotes
+    - key: comment-blocker-fn
+      handler: index.commentOnBlocker
+  rovo:agent:
+    - key: release-captain
+      name: Release Captain
+      description: Tells you whether a Jira release is safe to ship, with every reason and a link to the evidence.
+      prompt: resource:captain-prompts;release-captain.txt
+      conversationStarters:
+        - Is our next release safe to ship?
+        - What is blocking the release?
+        - Draft the release notes
+      actions:
+        - check-release
+        - list-blockers
+        - draft-release-notes
+        - comment-on-blocker
+  action:
+    - key: check-release
+      name: Check release
+      function: check-release-fn
+      actionVerb: GET
+      description: Checks a Jira version against its pull requests, builds, deployments and runbook and returns the verdict, score and every reason with links.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: Key of the Jira project, for example MOBL.
+        version:
+          title: Version
+          type: string
+          required: false
+          description: Name of the Jira version. Leave empty for the next unreleased version.
+    - key: list-blockers
+      name: List blockers
+      function: list-blockers-fn
+      actionVerb: GET
+      description: Lists the work items that block a release, red first, each with its reasons and links.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: Key of the Jira project.
+        version:
+          title: Version
+          type: string
+          required: false
+          description: Name of the Jira version. Leave empty for the next unreleased version.
+    - key: draft-release-notes
+      name: Draft release notes
+      function: draft-notes-fn
+      actionVerb: GET
+      description: Drafts Markdown release notes from the verified work items and lists what is still open.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: Key of the Jira project.
+        version:
+          title: Version
+          type: string
+          required: false
+          description: Name of the Jira version. Leave empty for the next unreleased version.
+    - key: comment-on-blocker
+      name: Comment on blocker
+      function: comment-blocker-fn
+      actionVerb: CREATE
+      description: Posts a Jira comment on one blocking work item listing its reasons. Only after the user confirmed.
+      inputs:
+        itemKey:
+          title: Work item key
+          type: string
+          required: true
+          description: Key of the blocking work item, for example MOBL-60.
+        version:
+          title: Version
+          type: string
+          required: false
+          description: Name of the Jira version the item blocks.
     # Demo seeding (scripts/seed-demo.mjs) adds a webtrigger here for one run; see the script header.
   devops:buildInfoProvider:
     - key: green-light-demo-builds
@@ -28,6 +115,8 @@ modules:
 resources:
   - key: main
     path: src/frontend/index.jsx
+  - key: captain-prompts
+    path: prompts
 app:
   runtime:
     name: nodejs24.x
@@ -37,6 +126,7 @@ app:
 permissions:
   scopes:
     - read:jira-work
+    - write:jira-work
     - write:build-info:jira
     - write:deployment-info:jira
     - write:dev-info:jira

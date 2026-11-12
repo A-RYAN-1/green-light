@@ -1,0 +1,73 @@
+import { asUser, assumeTrustedRoute } from '@forge/api';
+import { evaluateRelease } from '../../dist/engine/index.js';
+import { RestEvidenceSource, SourceError } from '../../dist/sources/index.js';
+import { forgeJiraApi } from '../../dist/sources/forge-api.js';
+import {
+  CaptainError,
+  pickVersion,
+  blockersOf,
+  verdictText,
+  releaseNotesDraft,
+  blockerComment,
+} from '../../dist/captain/captain.js';
+
+// Rovo calls these with the action inputs as the payload. They run as the asking user.
+
+async function load(payload) {
+  const projectKey = String(payload?.projectKey ?? '').trim().toUpperCase();
+  if (!projectKey) throw new CaptainError('Which Jira project key should I check?');
+  const api = forgeJiraApi();
+  const project = await api.getJson(`/rest/api/3/project/${encodeURIComponent(projectKey)}`);
+  const versions = await api.getJson(`/rest/api/3/project/${encodeURIComponent(projectKey)}/versions`);
+  const version = pickVersion(versions, payload?.version);
+  const info = await api.getJson('/rest/api/3/serverInfo');
+  const source = new RestEvidenceSource(api, String(info.baseUrl).replace(/\/$/, ''));
+  const release = await source.loadRelease({ versionId: String(version.id), projectKey, projectId: String(project.id) });
+  return { release, version, result: evaluateRelease(release) };
+}
+
+function guarded(fn) {
+  return async (payload) => {
+    try {
+      return await fn(payload);
+    } catch (e) {
+      if (e instanceof CaptainError || e instanceof SourceError) return { ok: false, error: e.message };
+      throw e;
+    }
+  };
+}
+
+export const checkRelease = guarded(async (payload) => {
+  const { version, result } = await load(payload);
+  return { ok: true, version: version.name, verdict: result.verdict, score: result.score, answer: verdictText(result) };
+});
+
+export const listBlockers = guarded(async (payload) => {
+  const { version, result } = await load(payload);
+  const blockers = blockersOf(result);
+  return { ok: true, version: version.name, verdict: result.verdict, count: blockers.length, blockers, releaseFindings: result.releaseFindings };
+});
+
+export const draftReleaseNotes = guarded(async (payload) => {
+  const { version, release, result } = await load(payload);
+  return { ok: true, version: version.name, markdown: releaseNotesDraft(result, release.releaseDate ?? version.releaseDate) };
+});
+
+export const commentOnBlocker = guarded(async (payload) => {
+  const itemKey = String(payload?.itemKey ?? '').trim().toUpperCase();
+  if (!itemKey) throw new CaptainError('Which work item should I comment on?');
+  const projectKey = itemKey.split('-')[0];
+  const { result } = await load({ projectKey, version: payload?.version });
+  const blocker = blockersOf(result).find((b) => b.key === itemKey);
+  if (!blocker) return { ok: false, error: `${itemKey} is not blocking ${result.name}; no comment posted.` };
+  const text = blockerComment(blocker);
+  const res = await asUser().requestJira(assumeTrustedRoute(`/rest/api/3/issue/${encodeURIComponent(itemKey)}/comment`), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({
+      body: { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] },
+    }),
+  });
+  if (!res.ok) return { ok: false, error: `Jira refused the comment (${res.status}).` };
+  return { ok: true, itemKey, posted: text };
+});
