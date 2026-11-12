@@ -35,6 +35,7 @@ export function evaluateRelease(release: Release): ReleaseResult {
       url: item.url,
       verdict: verdictOf(findings),
       findings,
+      ...(item.evidenceOrigin ? { evidenceOrigin: item.evidenceOrigin } : {}),
     };
   });
 
@@ -50,7 +51,10 @@ export function evaluateRelease(release: Release): ReleaseResult {
 
   const score = items.length === 0 ? 0 : Math.floor((counts.green * 100) / items.length);
 
+  const origins = [...new Set(release.items.flatMap((i) => (i.evidenceOrigin ? [i.evidenceOrigin] : [])))].sort();
+
   return {
+    ...(origins.length ? { evidenceOrigins: origins } : {}),
     releaseId: release.id,
     name: release.name,
     verdict,

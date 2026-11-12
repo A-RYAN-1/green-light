@@ -1,0 +1,171 @@
+// Teamwork Graph reader (GL-4). Uses the curated query jiraWorkItemDevelopmentArtifacts, which
+// needs no Query Builder registration (schema read on the demo site 2026-11-12). Runs as the user
+// only: Forge cannot call Teamwork Graph as the app. A scope the admin did not grant gives empty
+// results, not an error, so the manifest lists every read:graph scope the query touches.
+import type { Build, Deployment, PullRequest } from "../engine/index.js";
+import { SourceError, type DevEvidence, type DevEvidenceReader, type IssueRef } from "./adapter.js";
+import { mapBuildState, mapEnvironment, mapPullRequestState } from "./map.js";
+
+/** One GraphQL call against Teamwork Graph; the Forge wrapper (asUser) implements it. */
+export interface GraphApi {
+  query<T>(operationName: string, query: string, variables: Record<string, unknown>): Promise<{ data?: T; errors?: Array<{ message?: string }> }>;
+}
+
+// The gateway rejects operations whose name is not <company>_<operation>.
+export const DEV_ARTIFACTS_OPERATION = "greenlight_devArtifacts";
+
+// Build and deployment both have a `state` field of different types, so they are aliased.
+export const DEV_ARTIFACTS_QUERY = `query ${DEV_ARTIFACTS_OPERATION}($id: ID!, $after: String) {
+  jiraWorkItemDevelopmentArtifacts(id: $id, first: 25, after: $after) {
+    edges {
+      node {
+        __typename
+        ... on ExternalPullRequest { id displayName title url status lastUpdatedAt }
+        ... on ExternalBuild { id displayName url buildState: state lastUpdatedAt }
+        ... on ExternalDeployment { id displayName url deploymentState: state lastUpdatedAt environment { displayName type } }
+      }
+    }
+    pageInfo { hasNextPage endCursor }
+  }
+}`;
+
+export interface TwgNode {
+  __typename?: string;
+  id?: string;
+  displayName?: string | null;
+  title?: string | null;
+  url?: string | null;
+  status?: string | null;
+  buildState?: string | null;
+  deploymentState?: string | null;
+  lastUpdatedAt?: string | null;
+  environment?: { displayName?: string | null; type?: string | null } | null;
+}
+
+interface DevArtifactsData {
+  jiraWorkItemDevelopmentArtifacts?: {
+    edges?: Array<{ node?: TwgNode | null } | null> | null;
+    pageInfo?: { hasNextPage?: boolean; endCursor?: string | null };
+  } | null;
+}
+
+const MAX_PAGES = 8;
+const EPOCH = new Date(0).toISOString();
+
+export function jiraIssueAri(cloudId: string, issueId: string): string {
+  return `ari:cloud:jira:${cloudId}:issue/${issueId}`;
+}
+
+export function mapTwgDeploymentState(state: string | null | undefined): Deployment["state"] {
+  switch ((state ?? "").toUpperCase()) {
+    case "SUCCESSFUL":
+      return "successful";
+    case "FAILED":
+    case "CANCELLED":
+      return "failed";
+    case "ROLLED_BACK":
+      return "rolled_back";
+    default:
+      return "in_progress";
+  }
+}
+
+/** Pure: graph nodes to engine evidence. Nodes without a URL are dropped (every reason must link). */
+export function mapTwgNodes(nodes: TwgNode[]): DevEvidence {
+  const pullRequests: PullRequest[] = [];
+  const builds: Build[] = [];
+  const deployments: Deployment[] = [];
+  nodes.forEach((n, i) => {
+    if (!n.url) return;
+    const id = n.id ?? `twg-${i}`;
+    switch (n.__typename) {
+      case "ExternalPullRequest":
+        pullRequests.push({ id, title: n.title ?? n.displayName ?? n.url, url: n.url, state: mapPullRequestState(n.status ?? undefined) });
+        break;
+      case "ExternalBuild":
+        builds.push({ id, name: n.displayName ?? "build", url: n.url, state: mapBuildState(n.buildState ?? undefined), updatedAt: n.lastUpdatedAt ?? EPOCH });
+        break;
+      case "ExternalDeployment": {
+        const type = n.environment?.type;
+        const envName = type && type !== "UNMAPPED" ? type : (n.environment?.displayName ?? undefined);
+        deployments.push({
+          id,
+          url: n.url,
+          environment: mapEnvironment(envName),
+          state: mapTwgDeploymentState(n.deploymentState),
+          updatedAt: n.lastUpdatedAt ?? EPOCH,
+        });
+        break;
+      }
+      default:
+        break;
+    }
+  });
+  return { pullRequests, builds, deployments };
+}
+
+const NULL_NODE = /path '\/jiraWorkItemDevelopmentArtifacts\/edges\[(\d+)\]\/node' was declared as a non null type/g;
+
+/**
+ * One short line for GraphQL errors. The graph can list artifacts on an item yet fail to return
+ * them (every node null, seen 2026-11-12 for data sent through Jira's DevInfo, Builds and
+ * Deployments APIs); that is unreadable evidence, not "no evidence".
+ */
+export function describeErrors(errors: Array<{ message?: string }>, key: string): string {
+  const text = errors.map((e) => e.message ?? "error").join("; ");
+  const edges = new Set([...text.matchAll(NULL_NODE)].map((m) => m[1]));
+  if (edges.size > 0) {
+    return `Teamwork Graph lists ${edges.size} development artifact${edges.size === 1 ? "" : "s"} on ${key} but could not return ${edges.size === 1 ? "it" : "them"}`;
+  }
+  return `Teamwork Graph: ${text.slice(0, 300)}`;
+}
+
+export class TwgReader implements DevEvidenceReader {
+  readonly origin = "teamwork-graph" as const;
+
+  private diagnosed = false;
+
+  constructor(
+    private readonly graph: GraphApi,
+    private readonly cloudId: string,
+    private readonly log: (msg: string) => void = () => {},
+  ) {}
+
+  /** Once per load: when nodes come back null, log the edge cursors to see what the graph links. */
+  private async diagnose(issue: IssueRef, errors: Array<{ message?: string }>): Promise<void> {
+    if (this.diagnosed || !errors.some((e) => /edges\[\d+\]\/node/.test(e.message ?? ""))) return;
+    this.diagnosed = true;
+    try {
+      const res = await this.graph.query<{ jiraWorkItemDevelopmentArtifacts?: { edges?: Array<{ cursor?: string } | null> } }>(
+        "greenlight_devArtifactCursors",
+        "query greenlight_devArtifactCursors($id: ID!) { jiraWorkItemDevelopmentArtifacts(id: $id, first: 25) { edges { cursor } } }",
+        { id: jiraIssueAri(this.cloudId, issue.id) },
+      );
+      const cursors = (res.data?.jiraWorkItemDevelopmentArtifacts?.edges ?? []).map((e) => e?.cursor ?? "null");
+      this.log(`green-light: graph edge cursors for ${issue.key}: ${cursors.join(" | ").slice(0, 1500)}${res.errors?.length ? ` errors: ${String(res.errors[0]?.message).slice(0, 200)}` : ""}`);
+    } catch (e) {
+      this.log(`green-light: cursor diagnostic failed: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+
+  async read(issue: IssueRef): Promise<DevEvidence> {
+    const nodes: TwgNode[] = [];
+    let after: string | null = null;
+    for (let page = 0; page < MAX_PAGES; page++) {
+      const res: { data?: DevArtifactsData; errors?: Array<{ message?: string }> } = await this.graph.query<DevArtifactsData>(
+        DEV_ARTIFACTS_OPERATION,
+        DEV_ARTIFACTS_QUERY,
+        { id: jiraIssueAri(this.cloudId, issue.id), after },
+      );
+      if (res.errors?.length) {
+        await this.diagnose(issue, res.errors);
+        throw new SourceError(describeErrors(res.errors, issue.key), issue.key);
+      }
+      const conn = res.data?.jiraWorkItemDevelopmentArtifacts;
+      for (const edge of conn?.edges ?? []) if (edge?.node) nodes.push(edge.node);
+      if (!conn?.pageInfo?.hasNextPage || !conn.pageInfo.endCursor) return mapTwgNodes(nodes);
+      after = conn.pageInfo.endCursor;
+    }
+    throw new SourceError(`Teamwork Graph: more than ${MAX_PAGES * 25} development artifacts on ${issue.key}`, issue.key);
+  }
+}

@@ -1,5 +1,14 @@
 import type { Release, ReleasePolicy, WorkItem } from "../engine/index.js";
-import { SourceError, type EvidenceSource, type JiraApi, type ReleaseRef } from "./adapter.js";
+import {
+  SourceError,
+  type DevEvidence,
+  type DevEvidenceReader,
+  type EvidenceOrigin,
+  type EvidenceSource,
+  type IssueRef,
+  type JiraApi,
+  type ReleaseRef,
+} from "./adapter.js";
 import {
   mapBuild,
   mapPullRequest,
@@ -24,7 +33,8 @@ interface JiraIssue {
   key: string;
   fields: {
     summary?: string;
-    status?: { statusCategory?: { key?: string } };
+    labels?: string[];
+    status?: { name?: string; statusCategory?: { key?: string } };
     assignee?: { accountId?: string; displayName?: string } | null;
   };
 }
@@ -58,10 +68,15 @@ export const DEFAULT_POLICY: ReleasePolicy = { preReleaseEnvironment: "staging",
 const MAX_ISSUES = 500;
 const CONCURRENCY = 5;
 
-export class RestEvidenceSource implements EvidenceSource {
+/**
+ * Loads a release from Jira REST (version, work items, statuses, assignees, Confluence links) and
+ * asks the reader for each item's pull requests, builds and deployments.
+ */
+export class JiraEvidenceSource implements EvidenceSource {
   constructor(
-    private readonly api: JiraApi,
-    private readonly siteUrl: string,
+    protected readonly api: JiraApi,
+    protected readonly siteUrl: string,
+    private readonly reader: DevEvidenceReader,
     private readonly policy: ReleasePolicy = DEFAULT_POLICY,
   ) {}
 
@@ -91,7 +106,7 @@ export class RestEvidenceSource implements EvidenceSource {
     do {
       const query: Record<string, string> = {
         jql: `fixVersion = ${versionId} ORDER BY key ASC`,
-        fields: "summary,status,assignee",
+        fields: "summary,status,assignee,labels",
         maxResults: "100",
       };
       if (token) query.nextPageToken = token;
@@ -106,37 +121,59 @@ export class RestEvidenceSource implements EvidenceSource {
   }
 
   private async loadItem(issue: JiraIssue): Promise<WorkItem> {
+    const url = `${this.siteUrl}/browse/${issue.key}`;
+    const ref: IssueRef = { id: issue.id, key: issue.key, url, labels: issue.fields.labels ?? [] };
     try {
-      const [summary, links] = await Promise.all([
-        this.api.getJson<DevSummary>("/rest/dev-status/latest/issue/summary", { issueId: issue.id }),
+      const [dev, links] = await Promise.all([
+        this.reader.read(ref),
         this.api.getJson<RemoteLink[]>(`/rest/api/3/issue/${issue.key}/remotelink`),
       ]);
-      const [prDetail, buildDetail] = await Promise.all([
-        this.detail(issue.id, "pullrequest", summary),
-        this.detail(issue.id, "build", summary),
-      ]);
-      const prs = prDetail.flatMap((d) => d.pullRequests ?? []);
-      const builds = buildDetail.flatMap((d) => [...(d.builds ?? []), ...(d.jswddBuildsData ?? []).flatMap((j) => j.builds ?? [])]);
-      const envs = summary.summary?.["deployment-environment"]?.overall?.topEnvironments ?? [];
-      const url = `${this.siteUrl}/browse/${issue.key}`;
       const assignee = issue.fields.assignee;
       return {
         key: issue.key,
         summary: issue.fields.summary ?? issue.key,
         url,
         status: mapStatusCategory(issue.fields.status?.statusCategory?.key),
+        ...(issue.fields.status?.name ? { statusName: issue.fields.status.name } : {}),
         ...(assignee?.accountId
           ? { owner: { id: assignee.accountId, displayName: assignee.displayName ?? assignee.accountId, awayDays: [] } }
           : {}),
-        pullRequests: prs.flatMap((p, i) => mapPullRequest(p, `${issue.key}-pr-${i}`) ?? []),
-        builds: builds.flatMap((b, i) => mapBuild(b, `${issue.key}-build-${i}`) ?? []),
-        deployments: envs.flatMap((e, i) => mapTopEnvironment(e, `${issue.key}-env-${i}`, url) ?? []),
+        pullRequests: dev?.pullRequests ?? [],
+        builds: dev?.builds ?? [],
+        deployments: dev?.deployments ?? [],
         documents: links.flatMap((l, i) => mapRemoteLink(l, `${issue.key}-doc-${i}`) ?? []),
+        evidenceOrigin: (dev as OriginTagged | null)?.origin ?? this.reader.origin,
       };
     } catch (e) {
       if (e instanceof SourceError) throw e;
       throw new SourceError(`Could not read evidence for ${issue.key}: ${e instanceof Error ? e.message : String(e)}`, issue.key);
     }
+  }
+}
+
+/** A reader that combines others can say which one answered. */
+export type OriginTagged = DevEvidence & { origin?: EvidenceOrigin };
+
+/** Jira's development panel. Works with an API token; Forge's asUser cannot read it (checked 2026-11-12). */
+export class DevStatusReader implements DevEvidenceReader {
+  readonly origin = "dev-status" as const;
+
+  constructor(private readonly api: JiraApi) {}
+
+  async read(issue: IssueRef): Promise<DevEvidence> {
+    const summary = await this.api.getJson<DevSummary>("/rest/dev-status/latest/issue/summary", { issueId: issue.id });
+    const [prDetail, buildDetail] = await Promise.all([
+      this.detail(issue.id, "pullrequest", summary),
+      this.detail(issue.id, "build", summary),
+    ]);
+    const prs = prDetail.flatMap((d) => d.pullRequests ?? []);
+    const builds = buildDetail.flatMap((d) => [...(d.builds ?? []), ...(d.jswddBuildsData ?? []).flatMap((j) => j.builds ?? [])]);
+    const envs = summary.summary?.["deployment-environment"]?.overall?.topEnvironments ?? [];
+    return {
+      pullRequests: prs.flatMap((p, i) => mapPullRequest(p, `${issue.key}-pr-${i}`) ?? []),
+      builds: builds.flatMap((b, i) => mapBuild(b, `${issue.key}-build-${i}`) ?? []),
+      deployments: envs.flatMap((e, i) => mapTopEnvironment(e, `${issue.key}-env-${i}`, issue.url) ?? []),
+    };
   }
 
   /** Detail for one data type, asked once per provider the summary lists; nothing listed means no request. */
@@ -148,6 +185,13 @@ export class RestEvidenceSource implements EvidenceSource {
       ),
     );
     return pages.flatMap((p) => p.detail ?? []);
+  }
+}
+
+/** The GL-2 source: Jira REST plus the development panel. Used outside Forge (scripts/check-live.mjs). */
+export class RestEvidenceSource extends JiraEvidenceSource {
+  constructor(api: JiraApi, siteUrl: string, policy: ReleasePolicy = DEFAULT_POLICY) {
+    super(api, siteUrl, new DevStatusReader(api), policy);
   }
 }
 

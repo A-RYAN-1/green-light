@@ -57,11 +57,15 @@ export interface WorkItem {
   summary: string;
   url: string;
   status: StatusCategory;
+  /** Jira status name ("Testing"), shown in reasons. */
+  statusName?: string;
   owner?: Person;
   pullRequests: PullRequest[];
   builds: Build[];
   deployments: Deployment[];
   documents: LinkedDocument[];
+  /** Where the pull requests, builds and deployments came from (shown, never used by the rules). */
+  evidenceOrigin?: string;
 }
 
 export interface ReleasePolicy {
@@ -97,6 +101,7 @@ export type RuleId =
   | "deployment-failed"
   | "owner-away"
   | "no-runbook"
+  | "not-done"
   | "empty-release";
 
 export interface Finding {
@@ -115,6 +120,7 @@ export interface ItemResult {
   url: string;
   verdict: Verdict;
   findings: Finding[];
+  evidenceOrigin?: string;
 }
 
 export interface ReleaseResult {
@@ -125,6 +131,8 @@ export interface ReleaseResult {
   items: ItemResult[];
   releaseFindings: Finding[];
   counts: Record<Verdict, number>;
+  /** Distinct evidence origins of the items, when the source records them. */
+  evidenceOrigins?: string[];
   /** Share of items that are green, 0 to 100, rounded down. Always shown next to the reasons. */
   score: number;
 }

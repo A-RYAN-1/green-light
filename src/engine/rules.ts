@@ -63,6 +63,15 @@ export function itemFindings(item: WorkItem, release: Release): Finding[] {
       message: `${item.key} has merged code but is not Done in Jira`,
       url: item.url,
     });
+  } else {
+    // Unfinished work in the release with nothing merged: not shippable as it stands.
+    out.push({
+      rule: "not-done",
+      severity: "amber",
+      itemKey: item.key,
+      message: `${item.key} is not Done (status ${item.statusName ?? (item.status === "todo" ? "To Do" : "In Progress")}) and has no merged code`,
+      url: item.url,
+    });
   }
 
   const build: Build | undefined = latest(item.builds);

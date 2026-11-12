@@ -95,3 +95,8 @@ permissions:
     - write:build-info:jira
     - write:deployment-info:jira
     - write:dev-info:jira
+    - read:graph:issue:jira
+    - read:graph:pull-request:external
+    - read:graph:build:external
+    - read:graph:deployment:external
+    - read:graph:commit:external
