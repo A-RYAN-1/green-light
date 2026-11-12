@@ -2,19 +2,20 @@ import type { Release, ReleasePolicy, WorkItem } from "../engine/index.js";
 import { SourceError, type EvidenceSource, type JiraApi, type ReleaseRef } from "./adapter.js";
 import {
   mapBuild,
-  mapDeployment,
   mapPullRequest,
   mapRemoteLink,
   mapStatusCategory,
+  mapTopEnvironment,
   type DevBuild,
-  type DevDeployment,
   type DevPullRequest,
   type RemoteLink,
+  type TopEnvironment,
 } from "./map.js";
 
 interface JiraVersion {
   id: string;
   name: string;
+  projectId?: number;
   releaseDate?: string;
 }
 
@@ -33,9 +34,23 @@ interface SearchPage {
   nextPageToken?: string;
 }
 
-// Shape assumed from the Jira development panel; checked against the demo site before GL-3 relies on it.
+// Jira development panel (dev-status), read on a real site 2026-11-12. Each provider is its own
+// "instance type" (oAuth-<client id> for a dev-info app, cloud-providers for Builds and Deployments
+// API apps, bitbucket, GitHub), so the summary is read first and detail is asked per listed type.
+type DevDataType = "pullrequest" | "build" | "deployment-environment";
+
+interface DevSummary {
+  summary?: Partial<
+    Record<DevDataType, { overall?: { count?: number; topEnvironments?: TopEnvironment[] }; byInstanceType?: Record<string, unknown> }>
+  >;
+}
+
 interface DevDetail {
-  detail?: Array<{ pullRequests?: unknown[]; builds?: unknown[]; deployments?: unknown[] }>;
+  detail?: Array<{
+    pullRequests?: DevPullRequest[];
+    builds?: DevBuild[];
+    jswddBuildsData?: Array<{ builds?: DevBuild[] }>;
+  }>;
 }
 
 export const DEFAULT_POLICY: ReleasePolicy = { preReleaseEnvironment: "staging", requireRunbook: true };
@@ -51,7 +66,12 @@ export class RestEvidenceSource implements EvidenceSource {
   ) {}
 
   async loadRelease(ref: ReleaseRef): Promise<Release> {
+    // The id goes into a path and a JQL string, so only a numeric Jira id is accepted.
+    if (!/^\d+$/.test(ref.versionId)) throw new SourceError(`Not a Jira version id: ${ref.versionId}`);
     const version = await this.api.getJson<JiraVersion>(`/rest/api/3/version/${ref.versionId}`);
+    if (ref.projectId !== undefined && String(version.projectId) !== ref.projectId) {
+      throw new SourceError(`Version ${ref.versionId} is not in project ${ref.projectKey}`);
+    }
     const issues = await this.searchIssues(ref.versionId);
     const items = await mapPool(issues, CONCURRENCY, (issue) => this.loadItem(issue));
     return {
@@ -87,24 +107,30 @@ export class RestEvidenceSource implements EvidenceSource {
 
   private async loadItem(issue: JiraIssue): Promise<WorkItem> {
     try {
-      const [prs, builds, deployments, links] = await Promise.all([
-        this.dev(issue.id, "pullrequest", "pullRequests"),
-        this.dev(issue.id, "build", "builds"),
-        this.dev(issue.id, "deployment-environment", "deployments"),
+      const [summary, links] = await Promise.all([
+        this.api.getJson<DevSummary>("/rest/dev-status/latest/issue/summary", { issueId: issue.id }),
         this.api.getJson<RemoteLink[]>(`/rest/api/3/issue/${issue.key}/remotelink`),
       ]);
+      const [prDetail, buildDetail] = await Promise.all([
+        this.detail(issue.id, "pullrequest", summary),
+        this.detail(issue.id, "build", summary),
+      ]);
+      const prs = prDetail.flatMap((d) => d.pullRequests ?? []);
+      const builds = buildDetail.flatMap((d) => [...(d.builds ?? []), ...(d.jswddBuildsData ?? []).flatMap((j) => j.builds ?? [])]);
+      const envs = summary.summary?.["deployment-environment"]?.overall?.topEnvironments ?? [];
+      const url = `${this.siteUrl}/browse/${issue.key}`;
       const assignee = issue.fields.assignee;
       return {
         key: issue.key,
         summary: issue.fields.summary ?? issue.key,
-        url: `${this.siteUrl}/browse/${issue.key}`,
+        url,
         status: mapStatusCategory(issue.fields.status?.statusCategory?.key),
         ...(assignee?.accountId
           ? { owner: { id: assignee.accountId, displayName: assignee.displayName ?? assignee.accountId, awayDays: [] } }
           : {}),
-        pullRequests: (prs as DevPullRequest[]).flatMap((p, i) => mapPullRequest(p, `${issue.key}-pr-${i}`) ?? []),
-        builds: (builds as DevBuild[]).flatMap((b, i) => mapBuild(b, `${issue.key}-build-${i}`) ?? []),
-        deployments: (deployments as DevDeployment[]).flatMap((d, i) => mapDeployment(d, `${issue.key}-dep-${i}`) ?? []),
+        pullRequests: prs.flatMap((p, i) => mapPullRequest(p, `${issue.key}-pr-${i}`) ?? []),
+        builds: builds.flatMap((b, i) => mapBuild(b, `${issue.key}-build-${i}`) ?? []),
+        deployments: envs.flatMap((e, i) => mapTopEnvironment(e, `${issue.key}-env-${i}`, url) ?? []),
         documents: links.flatMap((l, i) => mapRemoteLink(l, `${issue.key}-doc-${i}`) ?? []),
       };
     } catch (e) {
@@ -113,13 +139,15 @@ export class RestEvidenceSource implements EvidenceSource {
     }
   }
 
-  private async dev(issueId: string, dataType: string, field: "pullRequests" | "builds" | "deployments"): Promise<unknown[]> {
-    const res = await this.api.getJson<DevDetail>("/rest/dev-status/latest/issue/detail", {
-      issueId,
-      applicationType: "bitbucket",
-      dataType,
-    });
-    return (res.detail ?? []).flatMap((d) => d[field] ?? []);
+  /** Detail for one data type, asked once per provider the summary lists; nothing listed means no request. */
+  private async detail(issueId: string, dataType: DevDataType, summary: DevSummary): Promise<NonNullable<DevDetail["detail"]>> {
+    const types = Object.keys(summary.summary?.[dataType]?.byInstanceType ?? {});
+    const pages = await Promise.all(
+      types.map((applicationType) =>
+        this.api.getJson<DevDetail>("/rest/dev-status/latest/issue/detail", { issueId, applicationType, dataType }),
+      ),
+    );
+    return pages.flatMap((p) => p.detail ?? []);
   }
 }
 

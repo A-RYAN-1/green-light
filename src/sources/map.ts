@@ -65,17 +65,13 @@ export function mapDeploymentState(state: string | undefined): DeploymentState {
   }
 }
 
-export function mapEnvironment(type: string | undefined): Environment {
-  switch ((type ?? "").toLowerCase()) {
-    case "production":
-      return "production";
-    case "staging":
-      return "staging";
-    case "testing":
-      return "testing";
-    default:
-      return "development";
-  }
+/** Maps an environment type or a display name ("Production", "prod-eu", "QA") to the engine's four tiers. */
+export function mapEnvironment(name: string | undefined): Environment {
+  const n = (name ?? "").toLowerCase();
+  if (/stag|pre-?prod|\buat\b/.test(n)) return "staging";
+  if (/\bprod/.test(n)) return "production";
+  if (/test|\bqa\b/.test(n)) return "testing";
+  return "development";
 }
 
 export function classifyDocument(title: string): DocumentKind {
@@ -104,8 +100,13 @@ export function mapPullRequest(pr: DevPullRequest, fallbackId: string): PullRequ
   };
 }
 
+/**
+ * Build entry from dev-status detail (dataType=build). Providers that use the Builds API land
+ * under detail[].jswddBuildsData[].builds[] with displayName; checked on a real site 2026-11-12.
+ */
 export interface DevBuild {
   id?: string;
+  displayName?: string;
   name?: string;
   url?: string;
   state?: string;
@@ -116,29 +117,45 @@ export function mapBuild(b: DevBuild, fallbackId: string): Build | undefined {
   if (!b.url) return undefined;
   return {
     id: b.id ?? fallbackId,
-    name: b.name ?? "build",
+    name: b.displayName ?? b.name ?? "build",
     url: b.url,
     state: mapBuildState(b.state),
     updatedAt: b.lastUpdated ?? new Date(0).toISOString(),
   };
 }
 
-export interface DevDeployment {
-  id?: string;
-  url?: string;
-  state?: string;
-  environment?: { type?: string };
+/**
+ * Highest environment a work item reached, from the dev-status summary. Detail for Deployments API
+ * providers comes back empty, so the summary is the only REST view: one environment, its latest
+ * status, no deployment URL. Teamwork Graph (GL-4) gives every deployment.
+ */
+export interface TopEnvironment {
+  title?: string;
+  status?: string;
   lastUpdated?: string;
 }
 
-export function mapDeployment(d: DevDeployment, fallbackId: string): Deployment | undefined {
-  if (!d.url) return undefined;
+export function mapTopEnvironmentStatus(status: string | undefined): DeploymentState {
+  switch ((status ?? "").toUpperCase()) {
+    case "DEPLOYED":
+      return "successful";
+    case "ROLLED_BACK":
+      return "rolled_back";
+    case "NOT_DEPLOYED":
+      return "failed";
+    default:
+      return "in_progress";
+  }
+}
+
+export function mapTopEnvironment(env: TopEnvironment, fallbackId: string, itemUrl: string): Deployment | undefined {
+  if (!env.title) return undefined;
   return {
-    id: d.id ?? fallbackId,
-    url: d.url,
-    environment: mapEnvironment(d.environment?.type),
-    state: mapDeploymentState(d.state),
-    updatedAt: d.lastUpdated ?? new Date(0).toISOString(),
+    id: fallbackId,
+    url: itemUrl,
+    environment: mapEnvironment(env.title),
+    state: mapTopEnvironmentStatus(env.status),
+    updatedAt: env.lastUpdated ?? new Date(0).toISOString(),
   };
 }
 
