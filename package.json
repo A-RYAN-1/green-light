@@ -17,5 +17,11 @@
     "fast-check": "^3.23.0",
     "typescript": "^5.7.0",
     "vitest": "^2.1.0"
+  },
+  "dependencies": {
+    "@forge/bridge": "^7.3.0-next.12",
+    "@forge/react": "^12.5.0-next.2",
+    "@forge/resolver": "^2.0.2",
+    "react": "^18.3.1"
   }
 }
