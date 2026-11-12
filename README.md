@@ -21,7 +21,7 @@ For a Jira version it checks every work item against its pull requests, builds, 
 
 ## Try it
 
-The app is installed on a Forge demo site, which is not public. To try it you need your own free Atlassian developer site (see [Deployment](#deployment)). On the demo site, with the seeded release `Mobile 2.4.0` in project `MOBL`:
+Not deployed yet to a public URL: the app is installed on a Forge demo site, which is not public. To try it you need your own free Atlassian developer site (see [Deployment](#deployment)). On the demo site, with the seeded release `Mobile 2.4.0` in project `MOBL`:
 
 1. Open the project, then the **Green Light** tab, and pick `Mobile 2.4.0`: the verdict is red, score 28, with 3 red, 2 amber and 2 green work items, each reason linking to its evidence page in [docs/demo.md](docs/demo.md).
 2. Pick `Version 1.0`: nine amber items, each "not done" with its status named.
@@ -174,7 +174,7 @@ The app itself reads none. The deploy and the demo seed script read these from t
 
 ## Deployment
 
-Runs on Atlassian Forge (hosted by Atlassian, no server of ours), on the free tier, to the development environment.
+Not deployed yet to a public URL; the app runs on Atlassian Forge (hosted by Atlassian, no server of ours), on the free tier, in the development environment.
 
 1. `npm run build` (compiles TypeScript to `dist/`; Forge's bundler cannot resolve TypeScript imports itself).
 2. `forge deploy -e development --no-verify`.
