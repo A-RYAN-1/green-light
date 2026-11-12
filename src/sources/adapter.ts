@@ -6,6 +6,8 @@ export interface ReleaseRef {
   /** Jira project version id. */
   versionId: string;
   projectKey: string;
+  /** When set, the version must belong to this project id, or the load fails. */
+  projectId?: string;
 }
 
 export interface EvidenceSource {

@@ -7,9 +7,11 @@ import {
   classifyDocument,
   mapBuildState,
   mapDeploymentState,
+  mapEnvironment,
   mapPullRequestState,
   mapRemoteLink,
   mapStatusCategory,
+  mapTopEnvironment,
   type JiraApi,
 } from "../src/sources/index.js";
 
@@ -25,9 +27,12 @@ function fakeApi(handlers: Record<string, (q?: Record<string, string>) => unknow
   };
 }
 
+let detailCalls: string[] = [];
+
 function happyApi(): JiraApi {
+  detailCalls = [];
   return fakeApi({
-    "/rest/api/3/version/10001": () => ({ id: "10001", name: "2.4", releaseDate: "2026-12-01" }),
+    "/rest/api/3/version/10001": () => ({ id: "10001", name: "2.4", releaseDate: "2026-12-01", projectId: 77 }),
     "/rest/api/3/search/jql": (q) =>
       q?.nextPageToken
         ? { issues: [{ id: "2", key: "GL-2", fields: { summary: "Second", status: { statusCategory: { key: "indeterminate" } }, assignee: null } }] }
@@ -35,11 +40,28 @@ function happyApi(): JiraApi {
             issues: [{ id: "1", key: "GL-1", fields: { summary: "First", status: { statusCategory: { key: "done" } }, assignee: { accountId: "a1", displayName: "Ana" } } }],
             nextPageToken: "t2",
           },
+    // Shapes as Jira returned them on the demo site, 2026-11-12.
+    "/rest/dev-status/latest/issue/summary": (q) =>
+      q?.issueId !== "1"
+        ? { summary: { pullrequest: { overall: { count: 0 }, byInstanceType: {} } } }
+        : {
+            summary: {
+              pullrequest: { overall: { count: 2 }, byInstanceType: { "oAuth-abc": {}, bitbucket: {} } },
+              build: { overall: { count: 1 }, byInstanceType: { "cloud-providers": {} } },
+              "deployment-environment": {
+                overall: { count: 1, topEnvironments: [{ title: "Staging", status: "DEPLOYED", lastUpdated: "2026-11-10T11:00:00.000+0000" }] },
+                byInstanceType: { "cloud-providers": {} },
+              },
+            },
+          },
     "/rest/dev-status/latest/issue/detail": (q) => {
-      if (q?.issueId !== "1") return { detail: [] };
-      if (q.dataType === "pullrequest") return { detail: [{ pullRequests: [{ id: "#7", name: "Fix", url: "https://bb/pr/7", status: "MERGED" }] }] };
-      if (q.dataType === "build") return { detail: [{ builds: [{ id: "b", name: "ci", url: "https://ci/b", state: "successful", lastUpdated: "2026-11-10T10:00:00Z" }] }] };
-      return { detail: [{ deployments: [{ id: "d", url: "https://d/1", state: "successful", environment: { type: "staging" }, lastUpdated: "2026-11-10T11:00:00Z" }] }] };
+      detailCalls.push(`${q?.dataType}:${q?.applicationType}`);
+      if (q?.dataType === "pullrequest" && q.applicationType === "oAuth-abc")
+        return { detail: [{ pullRequests: [{ id: "#7", name: "Fix", url: "https://gh/pr/7", status: "MERGED" }] }] };
+      if (q?.dataType === "pullrequest") return { detail: [{ pullRequests: [{ id: "#8", name: "Docs", url: "https://bb/pr/8", status: "OPEN" }] }] };
+      return {
+        detail: [{ jswddBuildsData: [{ builds: [{ id: "b", displayName: "ci #1", url: "https://ci/b", state: "successful", lastUpdated: "2026-11-10T10:00:00Z" }] }] }],
+      };
     },
     "/rest/api/3/issue/GL-1/remotelink": () => [
       { object: { url: `${SITE}/wiki/spaces/X/pages/1`, title: "Rollback runbook" } },
@@ -64,6 +86,24 @@ describe("mappers", () => {
     expect(mapBuildState("FAILED")).toBe("failed");
     expect(mapBuildState("weird")).toBe("unknown");
     expect(mapDeploymentState("rolled_back")).toBe("rolled_back");
+  });
+
+  it("maps environment types and display names to the four tiers", () => {
+    expect(mapEnvironment("production")).toBe("production");
+    expect(mapEnvironment("Prod EU")).toBe("production");
+    expect(mapEnvironment("pre-prod")).toBe("staging");
+    expect(mapEnvironment("Staging")).toBe("staging");
+    expect(mapEnvironment("QA")).toBe("testing");
+    expect(mapEnvironment("aqua")).toBe("development");
+    expect(mapEnvironment(undefined)).toBe("development");
+  });
+
+  it("maps the summary's top environment to a deployment on the item link", () => {
+    const d = mapTopEnvironment({ title: "staging", status: "NOT_DEPLOYED", lastUpdated: "t" }, "x", "https://item");
+    expect(d).toEqual({ id: "x", url: "https://item", environment: "staging", state: "failed", updatedAt: "t" });
+    expect(mapTopEnvironment({ title: "prod", status: "DEPLOYED" }, "x", "u")?.state).toBe("successful");
+    expect(mapTopEnvironment({ title: "prod", status: "ROLLED_BACK" }, "x", "u")?.state).toBe("rolled_back");
+    expect(mapTopEnvironment({ status: "DEPLOYED" }, "x", "u")).toBeUndefined();
   });
 
   it("classifies document titles and keeps only Confluence links", () => {
@@ -96,12 +136,14 @@ describe("RestEvidenceSource", () => {
     const one = release.items[0]!;
     expect(one.status).toBe("done");
     expect(one.owner?.displayName).toBe("Ana");
-    expect(one.pullRequests).toHaveLength(1);
-    expect(one.builds[0]?.state).toBe("successful");
-    expect(one.deployments[0]?.environment).toBe("staging");
+    expect(one.pullRequests.map((p) => p.state).sort()).toEqual(["merged", "open"]);
+    expect(one.builds[0]).toMatchObject({ name: "ci #1", state: "successful" });
+    expect(one.deployments[0]).toMatchObject({ environment: "staging", state: "successful", url: `${SITE}/browse/GL-1` });
     expect(one.documents).toHaveLength(1);
     expect(one.documents[0]?.kind).toBe("runbook");
     expect(release.items[1]!.owner).toBeUndefined();
+    // Detail is asked only for the providers the summary lists; the empty item costs no detail call.
+    expect(detailCalls.sort()).toEqual(["build:cloud-providers", "pullrequest:bitbucket", "pullrequest:oAuth-abc"]);
   });
 
   it("feeds the engine without type or shape errors", async () => {
@@ -114,7 +156,7 @@ describe("RestEvidenceSource", () => {
     const api = fakeApi({
       "/rest/api/3/version/1": () => ({ id: "1", name: "1.0" }),
       "/rest/api/3/search/jql": () => ({ issues: [{ id: "9", key: "GL-9", fields: {} }] }),
-      "/rest/dev-status/latest/issue/detail": () => {
+      "/rest/dev-status/latest/issue/summary": () => {
         throw new Error("403");
       },
       "/rest/api/3/issue/GL-9/remotelink": () => [],
@@ -123,6 +165,13 @@ describe("RestEvidenceSource", () => {
       name: "SourceError",
       itemKey: "GL-9",
     });
+  });
+
+  it("rejects a version from another project and a non-numeric id", async () => {
+    const src = new RestEvidenceSource(happyApi(), SITE);
+    await expect(src.loadRelease({ versionId: "10001", projectKey: "GL", projectId: "78" })).rejects.toThrow(/not in project GL/);
+    await expect(src.loadRelease({ versionId: "10001", projectKey: "GL", projectId: "77" })).resolves.toMatchObject({ name: "2.4" });
+    await expect(src.loadRelease({ versionId: "1 OR project = X", projectKey: "GL" })).rejects.toBeInstanceOf(SourceError);
   });
 
   it("refuses a partial verdict past the item cap", async () => {
