@@ -1,4 +1,5 @@
 import ResolverModule from '@forge/resolver';
+import { kvs } from '@forge/kvs';
 import { evaluateRelease } from '../../dist/engine/index.js';
 import { RestEvidenceSource, SourceError } from '../../dist/sources/index.js';
 import { forgeJiraApi } from '../../dist/sources/forge-api.js';
@@ -45,13 +46,20 @@ resolver.define('getReleaseResult', async ({ payload, context }) => {
       projectKey: project.key,
       projectId: project.id,
     });
-    return {
-      ok: true,
-      releaseUrl: release.url,
-      releaseDate: release.releaseDate ?? null,
-      checkedAt: new Date().toISOString(),
-      result: evaluateRelease(release),
-    };
+    const result = evaluateRelease(release);
+    const checkedAt = new Date().toISOString();
+    // Rovo actions cannot read Jira's development panel; they answer from this cache (see src/actions).
+    try {
+      await kvs.set(`release-result:${project.key}:${release.id}`, {
+        checkedAt,
+        versionName: release.name,
+        releaseDate: release.releaseDate ?? null,
+        result,
+      });
+    } catch (e) {
+      console.error(`green-light: could not cache the verdict: ${e instanceof Error ? e.message : String(e)}`);
+    }
+    return { ok: true, releaseUrl: release.url, releaseDate: release.releaseDate ?? null, checkedAt, result };
   } catch (e) {
     if (e instanceof SourceError) return { ok: false, error: e.message, itemKey: e.itemKey ?? null };
     throw e;
