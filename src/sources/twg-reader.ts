@@ -104,13 +104,49 @@ export function mapTwgNodes(nodes: TwgNode[]): DevEvidence {
   return { pullRequests, builds, deployments };
 }
 
+const NULL_NODE = /path '\/jiraWorkItemDevelopmentArtifacts\/edges\[(\d+)\]\/node' was declared as a non null type/g;
+
+/**
+ * One short line for GraphQL errors. The graph can list artifacts on an item yet fail to return
+ * them (every node null, seen 2026-11-12 for data sent through Jira's DevInfo, Builds and
+ * Deployments APIs); that is unreadable evidence, not "no evidence".
+ */
+export function describeErrors(errors: Array<{ message?: string }>, key: string): string {
+  const text = errors.map((e) => e.message ?? "error").join("; ");
+  const edges = new Set([...text.matchAll(NULL_NODE)].map((m) => m[1]));
+  if (edges.size > 0) {
+    return `Teamwork Graph lists ${edges.size} development artifact${edges.size === 1 ? "" : "s"} on ${key} but could not return ${edges.size === 1 ? "it" : "them"}`;
+  }
+  return `Teamwork Graph: ${text.slice(0, 300)}`;
+}
+
 export class TwgReader implements DevEvidenceReader {
   readonly origin = "teamwork-graph" as const;
+
+  private diagnosed = false;
 
   constructor(
     private readonly graph: GraphApi,
     private readonly cloudId: string,
+    private readonly log: (msg: string) => void = () => {},
   ) {}
+
+  /** Once per load: when nodes come back null, log the edge cursors to see what the graph links. */
+  private async diagnose(issue: IssueRef, errors: Array<{ message?: string }>): Promise<void> {
+    if (this.diagnosed || !errors.some((e) => /edges\[\d+\]\/node/.test(e.message ?? ""))) return;
+    this.diagnosed = true;
+    try {
+      const res = await this.graph.query<{ jiraWorkItemDevelopmentArtifacts?: { edges?: Array<{ cursor?: string } | null> } }>(
+        "greenlight_devArtifactCursors",
+        "query greenlight_devArtifactCursors($id: ID!) { jiraWorkItemDevelopmentArtifacts(id: $id, first: 25) { edges { cursor } } }",
+        { id: jiraIssueAri(this.cloudId, issue.id) },
+      );
+      const cursors = (res.data?.jiraWorkItemDevelopmentArtifacts?.edges ?? []).map((e) => e?.cursor ?? "null");
+      this.log(`green-light: graph edge cursors for ${issue.key}: ${cursors.join(" | ").slice(0, 1500)}${res.errors?.length ? ` errors: ${String(res.errors[0]?.message).slice(0, 200)}` : ""}`);
+    } catch (e) {
+      this.log(`green-light: cursor diagnostic failed: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
 
   async read(issue: IssueRef): Promise<DevEvidence> {
     const nodes: TwgNode[] = [];
@@ -122,7 +158,8 @@ export class TwgReader implements DevEvidenceReader {
         { id: jiraIssueAri(this.cloudId, issue.id), after },
       );
       if (res.errors?.length) {
-        throw new SourceError(`Teamwork Graph: ${res.errors.map((e) => e.message ?? "error").join("; ")}`, issue.key);
+        await this.diagnose(issue, res.errors);
+        throw new SourceError(describeErrors(res.errors, issue.key), issue.key);
       }
       const conn = res.data?.jiraWorkItemDevelopmentArtifacts;
       for (const edge of conn?.edges ?? []) if (edge?.node) nodes.push(edge.node);

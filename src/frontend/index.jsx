@@ -42,6 +42,7 @@ const RULE_LABEL = {
   'done-pr-not-merged': 'Done, code not merged',
   'done-no-code': 'Done, no code linked',
   'merged-not-done': 'Merged, not Done',
+  'not-done': 'Not Done',
   'build-failed': 'Build failed',
   'build-running': 'Build running',
   'not-deployed': 'Not deployed yet',
@@ -155,7 +156,7 @@ const ItemsTable = ({ items }) => {
         key: 'reasons',
         content:
           item.findings.length === 0 ? (
-            <Text color="color.text.subtle">No findings: merged, built and deployed as the policy asks</Text>
+            <Text color="color.text.subtle">No findings: Done, and its code, builds and deployments meet the release policy</Text>
           ) : (
             <Stack space="space.075">
               {item.findings.map((f) => (

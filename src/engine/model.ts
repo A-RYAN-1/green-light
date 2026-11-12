@@ -57,6 +57,8 @@ export interface WorkItem {
   summary: string;
   url: string;
   status: StatusCategory;
+  /** Jira status name ("Testing"), shown in reasons. */
+  statusName?: string;
   owner?: Person;
   pullRequests: PullRequest[];
   builds: Build[];
@@ -99,6 +101,7 @@ export type RuleId =
   | "deployment-failed"
   | "owner-away"
   | "no-runbook"
+  | "not-done"
   | "empty-release";
 
 export interface Finding {

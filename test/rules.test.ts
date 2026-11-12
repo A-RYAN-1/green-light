@@ -103,4 +103,12 @@ describe("evaluateRelease", () => {
     expect(r.counts).toEqual({ green: 1, amber: 1, red: 1 });
     expect(r.score).toBe(33);
   });
+
+  it("flags unfinished work with nothing merged, so an in-progress item is never green", () => {
+    const r = evaluateRelease(
+      release([item("GL-1", { status: "in_progress", statusName: "Testing", pullRequests: [], builds: [], deployments: [] })]),
+    );
+    expect(r.items[0]?.verdict).toBe("amber");
+    expect(r.items[0]?.findings.map((f) => [f.rule, f.message])).toEqual([["not-done", "GL-1 is not Done (status Testing) and has no merged code"]]);
+  });
 });
