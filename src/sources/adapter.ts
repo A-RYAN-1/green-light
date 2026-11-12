@@ -1,6 +1,33 @@
-// The seam between where evidence comes from and the engine. REST implements it now;
-// a Teamwork Graph source (GL-4) implements the same interface and replaces it.
-import type { Release } from "../engine/index.js";
+// The seam between where evidence comes from and the engine. Work items, statuses and linked
+// pages always come from Jira REST; pull requests, builds and deployments come from a
+// DevEvidenceReader: Jira's development panel (dev-status), Teamwork Graph, or the synthetic demo.
+import type { Build, Deployment, PullRequest, Release } from "../engine/index.js";
+
+/** Where an item's pull requests, builds and deployments came from. */
+export type EvidenceOrigin = "dev-status" | "teamwork-graph" | "synthetic-demo";
+
+export interface IssueRef {
+  id: string;
+  key: string;
+  url: string;
+  labels: string[];
+}
+
+export interface DevEvidence {
+  pullRequests: PullRequest[];
+  builds: Build[];
+  deployments: Deployment[];
+}
+
+export interface DevEvidenceReader {
+  readonly origin: EvidenceOrigin;
+  /** Evidence for one item; null when this reader has nothing to say about the item. */
+  read(issue: IssueRef): Promise<DevEvidence | null>;
+}
+
+export function isEmptyEvidence(e: DevEvidence): boolean {
+  return e.pullRequests.length === 0 && e.builds.length === 0 && e.deployments.length === 0;
+}
 
 export interface ReleaseRef {
   /** Jira project version id. */

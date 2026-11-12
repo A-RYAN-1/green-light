@@ -62,6 +62,8 @@ export interface WorkItem {
   builds: Build[];
   deployments: Deployment[];
   documents: LinkedDocument[];
+  /** Where the pull requests, builds and deployments came from (shown, never used by the rules). */
+  evidenceOrigin?: string;
 }
 
 export interface ReleasePolicy {
@@ -115,6 +117,7 @@ export interface ItemResult {
   url: string;
   verdict: Verdict;
   findings: Finding[];
+  evidenceOrigin?: string;
 }
 
 export interface ReleaseResult {
@@ -125,6 +128,8 @@ export interface ReleaseResult {
   items: ItemResult[];
   releaseFindings: Finding[];
   counts: Record<Verdict, number>;
+  /** Distinct evidence origins of the items, when the source records them. */
+  evidenceOrigins?: string[];
   /** Share of items that are green, 0 to 100, rounded down. Always shown next to the reasons. */
   score: number;
 }

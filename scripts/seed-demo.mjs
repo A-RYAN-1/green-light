@@ -15,6 +15,8 @@
 //   webtrigger: - key: seed-demo
 //                 function: seed
 
+import { DEMO_ITEMS } from "../dist/demo/fixture.js";
+
 const env = (k) => {
   const v = process.env[k];
   if (!v) throw new Error(`${k} is not set`);
@@ -27,33 +29,8 @@ const SPACE = process.env.SEED_SPACE ?? "ITO";
 const VERSION = "Mobile 2.4.0";
 const RELEASE_DATE = "2026-12-04";
 
-const day = (d, h) => `2026-11-${String(d).padStart(2, "0")}T${String(h).padStart(2, "0")}:00:00Z`;
-
-// One item per rule the page has to show; G is the only green one.
-const ITEMS = [
-  { id: "a", summary: "Offline cart sync", status: "Done", runbook: true,
-    pr: { state: "MERGED", title: "Sync cart edits made offline" },
-    builds: [{ state: "successful", at: day(9, 10) }],
-    deployments: [{ env: "testing", state: "successful", at: day(9, 12) }, { env: "staging", state: "successful", at: day(10, 9) }] },
-  { id: "b", summary: "Biometric login on Android 15", status: "Done",
-    pr: { state: "OPEN", title: "Use the new biometric prompt API" },
-    builds: [{ state: "successful", at: day(10, 11) }] },
-  { id: "c", summary: "Push notification deep links", status: "In Progress",
-    pr: { state: "MERGED", title: "Route notification taps to the right screen" },
-    builds: [{ state: "successful", at: day(8, 9) }, { state: "failed", at: day(11, 15) }] },
-  { id: "d", summary: "Dark mode for settings screens", status: "Done",
-    pr: { state: "MERGED", title: "Theme tokens for settings" },
-    builds: [{ state: "successful", at: day(9, 16) }],
-    deployments: [{ env: "testing", state: "successful", at: day(10, 8) }, { env: "staging", state: "failed", at: day(11, 10) }] },
-  { id: "e", summary: "Faster cold start on low-memory phones", status: "Done",
-    pr: { state: "MERGED", title: "Defer image cache warm-up" },
-    builds: [{ state: "in_progress", at: day(12, 9) }] },
-  { id: "f", summary: "Refresh app store screenshots", status: "Done" },
-  { id: "g", summary: "Accessibility labels on checkout", status: "Done",
-    pr: { state: "MERGED", title: "Label every checkout control" },
-    builds: [{ state: "successful", at: day(10, 14) }],
-    deployments: [{ env: "staging", state: "successful", at: day(11, 9) }] },
-];
+// The items, their statuses and their synthetic evidence live in src/demo/fixture.ts (run `npm run build` first).
+const ITEMS = DEMO_ITEMS;
 
 async function call(method, path, body) {
   const res = await fetch(`${SITE}${path}`, {

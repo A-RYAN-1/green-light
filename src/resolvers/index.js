@@ -1,8 +1,8 @@
 import ResolverModule from '@forge/resolver';
 import { kvs } from '@forge/kvs';
 import { evaluateRelease } from '../../dist/engine/index.js';
-import { RestEvidenceSource, SourceError } from '../../dist/sources/index.js';
-import { forgeJiraApi } from '../../dist/sources/forge-api.js';
+import { TwgEvidenceSource, SourceError } from '../../dist/sources/index.js';
+import { forgeJiraApi, forgeGraphApi, cloudIdOf } from '../../dist/sources/forge-api.js';
 
 // @forge/resolver is CommonJS; under ESM its default import is the module object, so unwrap it.
 const Resolver = ResolverModule.default ?? ResolverModule;
@@ -40,7 +40,9 @@ resolver.define('getReleaseResult', async ({ payload, context }) => {
   const project = projectOf(context);
   const api = forgeJiraApi();
   try {
-    const source = new RestEvidenceSource(api, await siteUrl(api, context));
+    const cloudId = cloudIdOf(context);
+    if (!cloudId) return { ok: false, error: 'Forge did not pass the site cloud id; reload the page and check again.', itemKey: null };
+    const source = new TwgEvidenceSource(api, forgeGraphApi(), await siteUrl(api, context), cloudId, { log: console.error });
     const release = await source.loadRelease({
       versionId: String(payload?.versionId ?? ''),
       projectKey: project.key,
@@ -48,7 +50,7 @@ resolver.define('getReleaseResult', async ({ payload, context }) => {
     });
     const result = evaluateRelease(release);
     const checkedAt = new Date().toISOString();
-    // Rovo actions cannot read Jira's development panel; they answer from this cache (see src/actions).
+    // Rovo actions fall back to this cache when they cannot load live evidence (see src/actions).
     try {
       await kvs.set(`release-result:${project.key}:${release.id}`, {
         checkedAt,
@@ -59,6 +61,7 @@ resolver.define('getReleaseResult', async ({ payload, context }) => {
     } catch (e) {
       console.error(`green-light: could not cache the verdict: ${e instanceof Error ? e.message : String(e)}`);
     }
+    console.log(`green-light: ${project.key} ${release.name} verdict ${result.verdict} score ${result.score} evidence ${(result.evidenceOrigins ?? []).join(',')}`);
     return { ok: true, releaseUrl: release.url, releaseDate: release.releaseDate ?? null, checkedAt, result };
   } catch (e) {
     if (e instanceof SourceError) return { ok: false, error: e.message, itemKey: e.itemKey ?? null };

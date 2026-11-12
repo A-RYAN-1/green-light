@@ -4,6 +4,7 @@
 // Named imports: this package is CommonJS, so a default import resolves to the whole module under ESM.
 import { asApp, asUser, assumeTrustedRoute } from "@forge/api";
 import type { JiraApi } from "./adapter.js";
+import type { GraphApi } from "./twg-reader.js";
 
 type Requester = { requestJira: typeof asUser extends () => infer R ? (R extends { requestJira: infer F } ? F : never) : never };
 
@@ -33,4 +34,29 @@ export function forgeJiraApi(): JiraApi {
       return (await res.json()) as T;
     },
   };
+}
+
+/** Teamwork Graph as the viewing user (Forge has no app-identity access to the graph). */
+export function forgeGraphApi(): GraphApi {
+  return {
+    async query<T>(operationName: string, query: string, variables: Record<string, unknown>) {
+      const client = asUser() as unknown as {
+        requestTeamworkGraph: (q: string, v?: unknown, op?: string) => Promise<Response>;
+      };
+      const res = await client.requestTeamworkGraph(query, variables, operationName);
+      if (!res.ok) throw new Error(`Teamwork Graph ${res.status}: ${(await res.text()).slice(0, 300)}`);
+      return (await res.json()) as { data?: T; errors?: Array<{ message?: string }> };
+    },
+  };
+}
+
+/** Cloud id from a Forge context: cloudId, or the site ARI in installContext / localId. */
+export function cloudIdOf(...contexts: unknown[]): string | undefined {
+  for (const c of contexts) {
+    const ctx = c as { cloudId?: string; installContext?: string } | undefined;
+    if (ctx?.cloudId) return ctx.cloudId;
+    const m = /^ari:cloud:[a-z]+::site\/([0-9a-f-]{36})$/.exec(ctx?.installContext ?? "");
+    if (m) return m[1];
+  }
+  return undefined;
 }

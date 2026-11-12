@@ -169,6 +169,29 @@ const ItemsTable = ({ items }) => {
   return <DynamicTable caption="Work items, red first" head={head} rows={rows} rowsPerPage={25} />;
 };
 
+// Where the pull requests, builds and deployments came from. Synthetic demo data is always called out.
+const EvidenceNote = ({ origins }) => {
+  if (origins.includes('synthetic-demo')) {
+    return (
+      <SectionMessage appearance="information" title="Synthetic demo evidence">
+        <Text>
+          The pull requests, builds and deployments in this release are made-up demo data bundled with Green Light, because
+          Teamwork Graph has none for these work items. The work items, their statuses and the runbook are real Jira and
+          Confluence data.
+        </Text>
+      </SectionMessage>
+    );
+  }
+  if (origins.includes('teamwork-graph')) {
+    return (
+      <Text size="small" color="color.text.subtlest">
+        Evidence: Jira work items and Teamwork Graph
+      </Text>
+    );
+  }
+  return null;
+};
+
 const App = () => {
   const [versions, setVersions] = useState(null);
   const [selected, setSelected] = useState(null);
@@ -263,6 +286,7 @@ const App = () => {
       {data && !loading ? (
         <Stack space="space.250">
           <Summary data={data} />
+          <EvidenceNote origins={data.result.evidenceOrigins ?? []} />
           <ReleaseFindings findings={data.result.releaseFindings} />
           <ItemsTable items={data.result.items} />
         </Stack>
