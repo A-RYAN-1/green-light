@@ -17,7 +17,7 @@ export interface TwgSourceOptions {
 
 export class TwgEvidenceSource extends JiraEvidenceSource {
   constructor(api: JiraApi, graph: GraphApi, siteUrl: string, cloudId: string, opts: TwgSourceOptions = {}) {
-    const readers = [new TwgReader(graph, cloudId), ...(opts.demoFallback === false ? [] : [new DemoEvidenceReader()])];
+    const readers = [new TwgReader(graph, cloudId, opts.log), ...(opts.demoFallback === false ? [] : [new DemoEvidenceReader()])];
     super(api, siteUrl, new ChainReader(readers, opts.log), opts.policy ?? DEFAULT_POLICY);
   }
 }
