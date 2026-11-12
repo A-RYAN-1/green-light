@@ -1,4 +1,5 @@
-import { asUser, assumeTrustedRoute, storage } from '@forge/api';
+import { asUser, assumeTrustedRoute } from '@forge/api';
+import { kvs } from '@forge/kvs';
 import { evaluateRelease } from '../../dist/engine/index.js';
 import { RestEvidenceSource, SourceError } from '../../dist/sources/index.js';
 import { forgeJiraApi } from '../../dist/sources/forge-api.js';
@@ -28,7 +29,7 @@ async function load(payload) {
   } catch (e) {
     // The platform does not let Rovo actions read Jira's development panel; use the page's last verdict.
     if (!(e instanceof SourceError) || !/Could not read evidence/.test(e.message)) throw e;
-    const cached = await storage.get(`release-result:${projectKey}:${version.id}`);
+    const cached = await kvs.get(`release-result:${projectKey}:${version.id}`);
     if (!cached) {
       throw new CaptainError(
         `I cannot read pull request and build evidence from inside Rovo yet. Open the Green Light page of project ${projectKey}, pick ${version.name} once, then ask me again.`,

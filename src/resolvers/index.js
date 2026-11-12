@@ -1,5 +1,5 @@
 import ResolverModule from '@forge/resolver';
-import { storage } from '@forge/api';
+import { kvs } from '@forge/kvs';
 import { evaluateRelease } from '../../dist/engine/index.js';
 import { RestEvidenceSource, SourceError } from '../../dist/sources/index.js';
 import { forgeJiraApi } from '../../dist/sources/forge-api.js';
@@ -50,7 +50,7 @@ resolver.define('getReleaseResult', async ({ payload, context }) => {
     const checkedAt = new Date().toISOString();
     // Rovo actions cannot read Jira's development panel; they answer from this cache (see src/actions).
     try {
-      await storage.set(`release-result:${project.key}:${release.id}`, {
+      await kvs.set(`release-result:${project.key}:${release.id}`, {
         checkedAt,
         versionName: release.name,
         releaseDate: release.releaseDate ?? null,
