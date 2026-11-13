@@ -50,7 +50,8 @@ interface DevArtifactsData {
 }
 
 const MAX_PAGES = 8;
-const RETRIES = 3;
+const RETRIES = 6;
+const BACKOFF_MS = 300;
 const EPOCH = new Date(0).toISOString();
 
 export function jiraIssueAri(cloudId: string, issueId: string): string {
@@ -130,6 +131,7 @@ export class TwgReader implements DevEvidenceReader {
     private readonly graph: GraphApi,
     private readonly cloudId: string,
     private readonly log: (msg: string) => void = () => {},
+    private readonly sleep: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms)),
   ) {}
 
   /** Once per load: when nodes come back null, log the edge cursors to see what the graph links. */
@@ -163,6 +165,7 @@ export class TwgReader implements DevEvidenceReader {
       });
       if (!res.errors?.some((e) => /not permitted/i.test(e.message ?? "")) || res.errors.some((e) => /edges\[\d+\]\/node/.test(e.message ?? ""))) break;
       this.log(`green-light: graph said not permitted for ${issue.key}, attempt ${attempt + 1} of ${RETRIES}`);
+      if (attempt < RETRIES - 1) await this.sleep(BACKOFF_MS * (attempt + 1));
     }
     return res;
   }
