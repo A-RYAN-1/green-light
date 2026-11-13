@@ -18,6 +18,7 @@ export class ChainReader implements DevEvidenceReader {
   async read(issue: IssueRef): Promise<OriginTagged | null> {
     let firstError: unknown;
     let firstEmpty: OriginTagged | undefined;
+    let demoEmpty: OriginTagged | undefined;
     for (const r of this.readers) {
       let got: DevEvidence | null;
       try {
@@ -30,7 +31,11 @@ export class ChainReader implements DevEvidenceReader {
       if (!got) continue;
       if (!isEmptyEvidence(got)) return { ...got, origin: r.origin };
       firstEmpty ??= { ...got, origin: r.origin };
+      if (r.origin === "synthetic-demo") demoEmpty = { ...got, origin: r.origin };
     }
+    // A seeded demo item with nothing attached is a real answer from the demo reader, so a graph
+    // failure before it must not turn that into an error (the "No verdict" page error, 2026-11-12).
+    if (demoEmpty) return demoEmpty;
     if (firstError !== undefined) throw firstError;
     return firstEmpty ?? null;
   }
