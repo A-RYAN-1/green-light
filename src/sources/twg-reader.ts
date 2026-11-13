@@ -50,6 +50,7 @@ interface DevArtifactsData {
 }
 
 const MAX_PAGES = 8;
+const RETRIES = 3;
 const EPOCH = new Date(0).toISOString();
 
 export function jiraIssueAri(cloudId: string, issueId: string): string {
@@ -148,15 +149,29 @@ export class TwgReader implements DevEvidenceReader {
     }
   }
 
+  /**
+   * "User is not permitted to query this organization" comes and goes for the same user within
+   * minutes (seen 2026-11-13 on Version 1.0), so it is retried before it is reported. Null-node
+   * errors are stable and are not retried.
+   */
+  private async queryWithRetry(issue: IssueRef, after: string | null): Promise<{ data?: DevArtifactsData; errors?: Array<{ message?: string }> }> {
+    let res: { data?: DevArtifactsData; errors?: Array<{ message?: string }> } = {};
+    for (let attempt = 0; attempt < RETRIES; attempt++) {
+      res = await this.graph.query<DevArtifactsData>(DEV_ARTIFACTS_OPERATION, DEV_ARTIFACTS_QUERY, {
+        id: jiraIssueAri(this.cloudId, issue.id),
+        after,
+      });
+      if (!res.errors?.some((e) => /not permitted/i.test(e.message ?? "")) || res.errors.some((e) => /edges\[\d+\]\/node/.test(e.message ?? ""))) break;
+      this.log(`green-light: graph said not permitted for ${issue.key}, attempt ${attempt + 1} of ${RETRIES}`);
+    }
+    return res;
+  }
+
   async read(issue: IssueRef): Promise<DevEvidence> {
     const nodes: TwgNode[] = [];
     let after: string | null = null;
     for (let page = 0; page < MAX_PAGES; page++) {
-      const res: { data?: DevArtifactsData; errors?: Array<{ message?: string }> } = await this.graph.query<DevArtifactsData>(
-        DEV_ARTIFACTS_OPERATION,
-        DEV_ARTIFACTS_QUERY,
-        { id: jiraIssueAri(this.cloudId, issue.id), after },
-      );
+      const res = await this.queryWithRetry(issue, after);
       if (res.errors?.length) {
         await this.diagnose(issue, res.errors);
         throw new SourceError(describeErrors(res.errors, issue.key), issue.key);
