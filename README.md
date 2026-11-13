@@ -28,7 +28,16 @@ Not deployed yet to a public URL: the app is installed on a Forge demo site, whi
 3. In Rovo chat choose **Release Captain** and ask "Is Mobile 2.4.0 in MOBL safe to ship?": the answer lists the same blockers and says the pull requests, builds and deployments are synthetic demo data.
 4. Connect an MCP client with [docs/mcp.md](docs/mcp.md) and ask the same question.
 
-Screenshots of the page (light and dark) and of the Rovo answer were taken on 2026-11-12 and are added to this README once they are in the repository.
+Screenshots taken on the demo site on 2026-11-13. The release page for `Version 1.0` (nine amber items, evidence from Jira and Teamwork Graph), light and dark:
+
+| Light | Dark |
+|---|---|
+| ![Green Light page, Version 1.0, light](docs/images/page-light.png) | ![Green Light page, Version 1.0, dark](docs/images/page-dark.png) |
+| ![Work items, light](docs/images/items-light.png) | ![Work items, dark](docs/images/items-dark.png) |
+
+The same question asked from Claude Code through the MCP server (OAuth consent, then `check-release`); the answer matches the page and states that the pull requests, builds and deployments are synthetic:
+
+![Claude Code answering through the Green Light MCP tools](docs/images/mcp-answer.png)
 
 ## Features
 
