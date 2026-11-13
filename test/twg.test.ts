@@ -103,6 +103,27 @@ describe("DemoEvidenceReader", () => {
   });
 });
 
+describe("TwgReader retry", () => {
+  it("retries a transient not-permitted error and then returns the evidence", async () => {
+    let n = 0;
+    const graph: GraphApi = {
+      async query<T>() {
+        n++;
+        if (n < 3) return { errors: [{ message: "User is not permitted to query this organization" }] };
+        return { data: { jiraWorkItemDevelopmentArtifacts: { edges: [], pageInfo: { hasNextPage: false } } } as T };
+      },
+    };
+    const r = await new TwgReader(graph, CLOUD).read(ref("A-1"));
+    expect(r).toEqual({ pullRequests: [], builds: [], deployments: [] });
+    expect(n).toBe(3);
+  });
+
+  it("gives up after three not-permitted answers", async () => {
+    const graph: GraphApi = { query: async () => ({ errors: [{ message: "User is not permitted to query this organization" }] }) };
+    await expect(new TwgReader(graph, CLOUD).read(ref("A-1"))).rejects.toThrow(/not permitted/);
+  });
+});
+
 describe("ChainReader", () => {
   const fixed = (origin: DevEvidenceReader["origin"], out: unknown): DevEvidenceReader => ({
     origin,
