@@ -113,14 +113,14 @@ describe("TwgReader retry", () => {
         return { data: { jiraWorkItemDevelopmentArtifacts: { edges: [], pageInfo: { hasNextPage: false } } } as T };
       },
     };
-    const r = await new TwgReader(graph, CLOUD).read(ref("A-1"));
+    const r = await new TwgReader(graph, CLOUD, undefined, async () => {}).read(ref("A-1"));
     expect(r).toEqual({ pullRequests: [], builds: [], deployments: [] });
     expect(n).toBe(3);
   });
 
-  it("gives up after three not-permitted answers", async () => {
+  it("gives up after six not-permitted answers", async () => {
     const graph: GraphApi = { query: async () => ({ errors: [{ message: "User is not permitted to query this organization" }] }) };
-    await expect(new TwgReader(graph, CLOUD).read(ref("A-1"))).rejects.toThrow(/not permitted/);
+    await expect(new TwgReader(graph, CLOUD, undefined, async () => {}).read(ref("A-1"))).rejects.toThrow(/not permitted/);
   });
 });
 
