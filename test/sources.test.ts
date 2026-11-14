@@ -152,14 +152,32 @@ describe("RestEvidenceSource", () => {
     expect(result.items).toHaveLength(2);
   });
 
-  it("fails loudly when one item's evidence cannot be read", async () => {
+  it("marks an item amber, with the reason, when its evidence cannot be read, and still judges the others", async () => {
     const api = fakeApi({
       "/rest/api/3/version/1": () => ({ id: "1", name: "1.0" }),
-      "/rest/api/3/search/jql": () => ({ issues: [{ id: "9", key: "GL-9", fields: {} }] }),
+      "/rest/api/3/search/jql": () => ({ issues: [{ id: "9", key: "GL-9", fields: { status: { statusCategory: { key: "done" } } } }] }),
       "/rest/dev-status/latest/issue/summary": () => {
         throw new Error("403");
       },
       "/rest/api/3/issue/GL-9/remotelink": () => [],
+    });
+    const release = await new RestEvidenceSource(api, SITE).loadRelease({ versionId: "1", projectKey: "GL" });
+    const result = evaluateRelease(release);
+    expect(result.items[0]?.verdict).toBe("amber");
+    expect(result.items[0]?.findings.map((f) => f.rule)).toEqual(["evidence-unreadable"]);
+    expect(result.items[0]?.findings[0]?.message).toContain("403");
+    expect(result.evidenceOrigins).toEqual(["unreadable"]);
+    expect(result.score).toBe(0);
+  });
+
+  it("fails loudly when the Jira item data itself cannot be read", async () => {
+    const api = fakeApi({
+      "/rest/api/3/version/1": () => ({ id: "1", name: "1.0" }),
+      "/rest/api/3/search/jql": () => ({ issues: [{ id: "9", key: "GL-9", fields: {} }] }),
+      "/rest/dev-status/latest/issue/summary": () => ({ summary: {} }),
+      "/rest/api/3/issue/GL-9/remotelink": () => {
+        throw new Error("500");
+      },
     });
     await expect(new RestEvidenceSource(api, SITE).loadRelease({ versionId: "1", projectKey: "GL" })).rejects.toMatchObject({
       name: "SourceError",

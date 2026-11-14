@@ -124,10 +124,16 @@ export class JiraEvidenceSource implements EvidenceSource {
     const url = `${this.siteUrl}/browse/${issue.key}`;
     const ref: IssueRef = { id: issue.id, key: issue.key, url, labels: issue.fields.labels ?? [] };
     try {
-      const [dev, links] = await Promise.all([
-        this.reader.read(ref),
+      const [read, links] = await Promise.all([
+        // One unreadable item must not hide the verdict on the other items; it becomes an amber finding.
+        this.reader.read(ref).then(
+          (d) => ({ dev: d, error: undefined as string | undefined }),
+          (e: unknown) => ({ dev: null, error: (e instanceof Error ? e.message : String(e)).slice(0, 200) }),
+        ),
         this.api.getJson<RemoteLink[]>(`/rest/api/3/issue/${issue.key}/remotelink`),
       ]);
+      const dev: DevEvidence | null = read.dev;
+      const evidenceError = read.error;
       const assignee = issue.fields.assignee;
       return {
         key: issue.key,
@@ -141,8 +147,9 @@ export class JiraEvidenceSource implements EvidenceSource {
         pullRequests: dev?.pullRequests ?? [],
         builds: dev?.builds ?? [],
         deployments: dev?.deployments ?? [],
+        ...(evidenceError !== undefined ? { evidenceError } : {}),
         documents: links.flatMap((l, i) => mapRemoteLink(l, `${issue.key}-doc-${i}`) ?? []),
-        evidenceOrigin: (dev as OriginTagged | null)?.origin ?? this.reader.origin,
+        evidenceOrigin: evidenceError !== undefined ? "unreadable" : ((dev as OriginTagged | null)?.origin ?? this.reader.origin),
       };
     } catch (e) {
       if (e instanceof SourceError) throw e;
