@@ -4,7 +4,7 @@ A Forge app for Jira that answers one question before a release: **is it safe to
 
 For a Jira version it checks every work item against its pull requests, builds, deployments and the linked rollback runbook, and marks the release green, amber or red with the exact missing proof and a link to the evidence. A Rovo agent (Release Captain) answers the same question in chat, and the same three actions are exposed as MCP tools.
 
-<sub>Last updated: 2026-11-14 &middot; Private, in development for Atlassian Codegeist 2026 &middot; the Jira page, Rovo agent and MCP tools are live on a Forge demo site; real Teamwork Graph evidence is not readable yet (see Known limitations)</sub>
+<sub>Last updated: 2026-11-14 &middot; Private, in development for Atlassian Codegeist 2026 &middot; the Jira page, Rovo agent and MCP tools are live on a Forge demo site; the demo release's evidence is read from Teamwork Graph, written there by the app's own connector and labelled synthetic</sub>
 
 ## Contents
 
@@ -25,10 +25,10 @@ Not deployed yet to a public URL: the app is installed on a Forge demo site, whi
 
 1. Open the project, then the **Green Light** tab, and pick `Mobile 2.4.0`: the verdict is red, score 28, with 3 red, 2 amber and 2 green work items, each reason linking to its evidence page in [docs/demo.md](docs/demo.md).
 2. Pick `Version 1.0`: nine amber items, each "not done" with its status named.
-3. In Rovo chat choose **Release Captain** and ask "Is Mobile 2.4.0 in MOBL safe to ship?": the answer lists the same blockers and says the pull requests, builds and deployments are synthetic demo data.
+3. In Rovo chat choose **Release Captain** and ask "Is Mobile 2.4.0 in MOBL safe to ship?": the answer lists the same blockers and says the pull requests, builds and deployments marked (synthetic demo) are made-up data the connector wrote into the graph.
 4. Connect an MCP client with [docs/mcp.md](docs/mcp.md) and ask the same question.
 
-Screenshots taken on the demo site (dark theme). The seeded release `Mobile 2.4.0` (red, score 28, synthetic evidence labelled as such):
+Screenshots taken on the demo site (dark theme). The seeded release `Mobile 2.4.0` (red, score 28). Its evidence is read from Teamwork Graph, where the app's connector wrote it; every name carries "(synthetic demo)" and the page says so under the score:
 
 ![Green Light page, Mobile 2.4.0](docs/images/mobile-page-dark.png)
 
@@ -76,6 +76,8 @@ The same question asked from Claude Code through the MCP server (OAuth consent, 
 **Release Captain Rovo agent** (GL-5, PR #6). Three actions, `check-release`, `list-blockers` and `draft-release-notes`, answer in Rovo chat with every reason and its link. The logic lives in `src/captain` as pure functions.
 
 **Teamwork Graph evidence source** (GL-4, PR #7). Reads pull requests, builds and deployments through the curated query `jiraWorkItemDevelopmentArtifacts` as the signed-in user, with a chain of readers: the graph first, then a bundled synthetic fixture that answers only for work items carrying both the `green-light-demo` label and their `gl-seed-<id>` label. Synthetic evidence is labelled on the page and in every Rovo answer.
+
+**Teamwork Graph connector** (GL-7, PR #17, #18, #19 to #22). A `graph:connector` module writes the demo release into Teamwork Graph as the app: builds, deployments, repositories and pull requests (`atlassian:build`, `atlassian:deployment`, `atlassian:repository`, `atlassian:pull-request`), each linked to its work item by `issueIdOrKeys`. An org admin connects it once (admin console, Connected apps, Connections); `onConnectionChange` syncs on connect and an hourly `syncConnector` trigger keeps it current (logs show "connector synced 19 of 19 objects for 7 demo items"). Every object name says "(synthetic demo)". The page then reads real graph nodes, and the synthetic fallback only answers for an item the graph has nothing for. A seeded pull request that the graph also holds is dropped in favour of its labelled twin, and an item with no evidence at all no longer counts as synthetic.
 
 **MCP tools** (GL-6, PR #8). The same three actions exposed through Forge's `rovo:mcp` module (Preview), running with the calling user's Jira permissions. See [docs/mcp.md](docs/mcp.md).
 
@@ -200,11 +202,11 @@ Installed on a free developer site (Jira only, no Rovo) and on a Forge demo site
 
 ## Status and roadmap
 
-Rung reached: deployed and working on a demo site (checked 2026-11-12).
+Rung reached: deployed and working on a demo site, reading evidence from Teamwork Graph through the app's connector (checked 2026-11-14).
 
 Known limitations:
 
-- **Teamwork Graph returns no readable evidence for the demo items.** The graph lists the artifacts (for example 5 edges on MOBL-58) but returns every node and cursor as null, so the demo release runs on the labelled synthetic fixture. Data seeded through Jira's own development-information APIs is stored separately from the Teamwork Graph, which is the likely cause (not confirmed).
+- **The demo evidence is synthetic.** Data seeded through Jira's development-information APIs came back from the graph as null nodes (2026-11-12), so the demo release is now written into the graph by the app's connector instead; it is still made-up data, labelled as such. A real customer release reads real graph evidence the same way.
 - **An intermittent "not permitted" error.** On 2026-11-12 one page load, with the Rovo panel open, showed "No verdict" with `User is not permitted to query this organization` from `/graphStore/cypherQueryV2`; other loads minutes apart worked. Retry with backoff (PR #11, #12) clears it on reload, and an item that still fails now shows amber instead of failing the page (PR #15).
 - Bitbucket REST enrichment and the Bitbucket merge check are not built.
 - The Rovo and MCP surfaces are Forge Preview features.
@@ -219,8 +221,9 @@ Roadmap:
 - [x] GL-4 Teamwork Graph source with labelled synthetic fallback (PR #7)
 - [x] GL-6 MCP tools (PR #8)
 - [ ] Fix the intermittent "not permitted" page error
-- [ ] Real graph evidence for the demo release (load the nodes, or seed through a path the graph reads)
-- [ ] Further Codegeist features after the two fixes above
+- [x] GL-7 Teamwork Graph connector for the demo release (PR #17, #18)
+- [ ] GL-8 Bitbucket merge check
+- [ ] Connector icons hosted publicly before a Marketplace listing
 
 ## Credits
 
