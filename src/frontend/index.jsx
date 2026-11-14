@@ -171,7 +171,7 @@ const ItemsTable = ({ items }) => {
 };
 
 // Where the pull requests, builds and deployments came from. Synthetic demo data is always called out.
-const EvidenceNote = ({ origins }) => {
+const EvidenceNote = ({ origins, hasDemoLabel }) => {
   if (origins.includes('synthetic-demo')) {
     return (
       <SectionMessage appearance="information" title="Synthetic demo evidence">
@@ -187,6 +187,7 @@ const EvidenceNote = ({ origins }) => {
     return (
       <Text size="small" color="color.text.subtlest">
         Evidence: Jira work items and Teamwork Graph
+        {hasDemoLabel ? '. Items marked (synthetic demo) are made-up demo data written into the graph by this app's connector.' : ''}
       </Text>
     );
   }
@@ -287,7 +288,10 @@ const App = () => {
       {data && !loading ? (
         <Stack space="space.250">
           <Summary data={data} />
-          <EvidenceNote origins={data.result.evidenceOrigins ?? []} />
+          <EvidenceNote
+            origins={data.result.evidenceOrigins ?? []}
+            hasDemoLabel={data.result.items.some((i) => i.findings.some((f) => f.message.includes('(synthetic demo)')))}
+          />
           <ReleaseFindings findings={data.result.releaseFindings} />
           <ItemsTable items={data.result.items} />
         </Stack>
