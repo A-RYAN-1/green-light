@@ -10,6 +10,17 @@ describe("demoGraphObjects", () => {
   const builds = objects.filter((o) => "atlassian:build" in o);
   const deployments = objects.filter((o) => "atlassian:deployment" in o);
 
+  it("has one pull request object per fixture pull request", () => {
+    const prs = objects.filter((o) => "atlassian:pull-request" in o);
+    expect(prs).toHaveLength(DEMO_ITEMS.filter((i) => i.pr).length);
+    for (const o of prs) {
+      const a = o["atlassian:pull-request"] as { status: string; reviewers: unknown[]; sourceBranch: string };
+      expect(["open", "merged", "declined", "draft"]).toContain(a.status);
+      expect(a.reviewers).toEqual([]);
+      expect(o.containerKey?.value.repositoryId).toBe(REPOSITORY_ID);
+    }
+  });
+
   it("has one build and one deployment object per fixture entry, plus the repository", () => {
     expect(builds).toHaveLength(DEMO_ITEMS.reduce((n, i) => n + (i.builds?.length ?? 0), 0));
     expect(deployments).toHaveLength(DEMO_ITEMS.reduce((n, i) => n + (i.deployments?.length ?? 0), 0));
@@ -17,7 +28,7 @@ describe("demoGraphObjects", () => {
   });
 
   it("links every build and deployment to its Jira key", () => {
-    for (const o of [...builds, ...deployments]) {
+    for (const o of objects.filter((x) => x.associations)) {
       expect(o.associations?.set).toEqual([{ associationType: "issueIdOrKeys", values: [expect.stringMatching(/^MOBL-\d+$/)] }]);
     }
   });
