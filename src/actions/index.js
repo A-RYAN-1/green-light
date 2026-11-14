@@ -50,7 +50,12 @@ function provenance(result) {
   if (o.includes('synthetic-demo')) {
     return 'Note: the pull requests, builds and deployments in this release are synthetic demo data bundled with Green Light (Teamwork Graph had none for these work items); the work items, statuses and runbook are real Jira and Confluence data. ';
   }
-  return o.includes('teamwork-graph') ? 'Evidence: Jira work items and Teamwork Graph. ' : '';
+  if (!o.includes('teamwork-graph')) return '';
+  // The connector writes the demo release into the graph with "(synthetic demo)" in every name.
+  const demo = result.items.some((i) => i.findings.some((f) => f.message.includes('(synthetic demo)')));
+  return demo
+    ? 'Note: the pull requests, builds and deployments marked (synthetic demo) are made-up demo data that this app wrote into Teamwork Graph; the work items, statuses and runbook are real Jira and Confluence data. '
+    : 'Evidence: Jira work items and Teamwork Graph. ';
 }
 
 function guarded(fn) {
