@@ -2,6 +2,8 @@ import ResolverModule from '@forge/resolver';
 import { kvs } from '@forge/kvs';
 import { evaluateRelease } from '../../dist/engine/index.js';
 import { TwgEvidenceSource, SourceError } from '../../dist/sources/index.js';
+import { load, provenance } from '../actions/index.js';
+import { blockersOf, CaptainError } from '../../dist/captain/captain.js';
 import { forgeJiraApi, forgeGraphApi, cloudIdOf } from '../../dist/sources/forge-api.js';
 
 // @forge/resolver is CommonJS; under ESM its default import is the module object, so unwrap it.
@@ -65,6 +67,29 @@ resolver.define('getReleaseResult', async ({ payload, context }) => {
     return { ok: true, releaseUrl: release.url, releaseDate: release.releaseDate ?? null, checkedAt, result };
   } catch (e) {
     if (e instanceof SourceError) return { ok: false, error: e.message, itemKey: e.itemKey ?? null };
+    throw e;
+  }
+});
+
+/** GL-9: the Confluence macro card. The project and release come from the macro config, read as the viewer. */
+resolver.define('getMacroStatus', async ({ payload, context }) => {
+  try {
+    const { version, result, releaseDate } = await load({ projectKey: payload?.projectKey, version: payload?.version }, context);
+    const all = blockersOf(result);
+    return {
+      ok: true,
+      name: version.name,
+      verdict: result.verdict,
+      score: result.score,
+      counts: result.counts,
+      total: result.items.length,
+      releaseDate,
+      blockers: all.slice(0, 3),
+      more: Math.max(0, all.length - 3),
+      note: provenance(result).trim(),
+    };
+  } catch (e) {
+    if (e instanceof CaptainError || e instanceof SourceError) return { ok: false, error: e.message };
     throw e;
   }
 });

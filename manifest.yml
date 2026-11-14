@@ -6,6 +6,15 @@ modules:
         function: resolver
       render: native
       title: Green Light
+  macro:
+    - key: green-light-release-card
+      resource: macro
+      resolver:
+        function: resolver
+      render: native
+      title: Green Light release status
+      description: Shows whether a Jira release is safe to ship, with its blockers and links.
+      config: true
   function:
     - key: resolver
       handler: index.handler
@@ -111,6 +120,8 @@ modules:
           required: false
           description: Name of the Jira version. Leave empty for the next unreleased version.
 resources:
+  - key: macro
+    path: src/macro/index.jsx
   - key: main
     path: src/frontend/index.jsx
   - key: captain-prompts
