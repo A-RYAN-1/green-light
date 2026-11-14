@@ -66,6 +66,8 @@ export interface WorkItem {
   documents: LinkedDocument[];
   /** Where the pull requests, builds and deployments came from (shown, never used by the rules). */
   evidenceOrigin?: string;
+  /** Set when the evidence for this item could not be read; the rules then say so and nothing else about code. */
+  evidenceError?: string;
 }
 
 export interface ReleasePolicy {
@@ -101,6 +103,7 @@ export type RuleId =
   | "deployment-failed"
   | "owner-away"
   | "no-runbook"
+  | "evidence-unreadable"
   | "not-done"
   | "empty-release";
 

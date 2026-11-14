@@ -33,6 +33,17 @@ function reached(deployments: Deployment[], target: Environment): boolean {
 
 export function itemFindings(item: WorkItem, release: Release): Finding[] {
   const out: Finding[] = [];
+  if (item.evidenceError !== undefined) {
+    // Never guess from missing evidence: the item is amber, with the reason, so the release cannot be green.
+    out.push({
+      rule: "evidence-unreadable",
+      severity: "amber",
+      itemKey: item.key,
+      message: `${item.key}: pull requests, builds and deployments could not be read (${item.evidenceError}); reload to retry`,
+      url: item.url,
+    });
+    return out;
+  }
   const merged = item.pullRequests.filter((p) => p.state === "merged");
   const unmerged = item.pullRequests.filter((p) => p.state === "open" || p.state === "draft");
 
