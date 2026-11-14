@@ -187,7 +187,7 @@ const EvidenceNote = ({ origins, hasDemoLabel }) => {
     return (
       <Text size="small" color="color.text.subtlest">
         Evidence: Jira work items and Teamwork Graph
-        {hasDemoLabel ? '. Items marked (synthetic demo) are made-up demo data written into the graph by this app's connector.' : ''}
+        {hasDemoLabel ? '. Items marked (synthetic demo) are made-up demo data written into the graph by the connector of this app.' : ''}
       </Text>
     );
   }
