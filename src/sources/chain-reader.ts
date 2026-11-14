@@ -35,7 +35,9 @@ export class ChainReader implements DevEvidenceReader {
     }
     // A seeded demo item with nothing attached is a real answer from the demo reader, so a graph
     // failure before it must not turn that into an error (the "No verdict" page error, 2026-11-12).
-    if (demoEmpty) return demoEmpty;
+    // Empty evidence is not demo data, so it must not raise the "synthetic demo evidence" banner
+    // (MOBL-63 has no pull request anywhere; the banner stayed after the connector synced, 2026-11-14).
+    if (demoEmpty) return { ...demoEmpty, origin: this.origin };
     if (firstError !== undefined) throw firstError;
     return firstEmpty ?? null;
   }
