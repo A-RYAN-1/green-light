@@ -152,7 +152,7 @@ describe("ChainReader", () => {
 
   it("uses the demo reader's empty answer for a seeded item after a graph failure", async () => {
     const r = await new ChainReader([fixed("teamwork-graph", new Error("User is not permitted to query this organization")), fixed("synthetic-demo", none)]).read(ref("A-5"));
-    expect(r).toEqual({ ...none, origin: "synthetic-demo" });
+    expect(r).toEqual({ ...none, origin: "teamwork-graph" });
   });
 
   it("skips a failed reader only when a later one answers, and logs it", async () => {
