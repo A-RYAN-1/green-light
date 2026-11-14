@@ -9,12 +9,37 @@ modules:
   function:
     - key: resolver
       handler: index.handler
+    - key: connection-change-fn
+      handler: index.onConnectionChange
+    - key: connector-sync-fn
+      handler: index.syncConnector
     - key: check-release-fn
       handler: index.checkRelease
     - key: list-blockers-fn
       handler: index.listBlockers
     - key: draft-notes-fn
       handler: index.draftReleaseNotes
+  graph:connector:
+    - key: green-light-connector
+      name: Green Light release evidence
+      icons:
+        light: https://raw.githubusercontent.com/A-RYAN-1/green-light/main/docs/images/connector-light.png
+        dark: https://raw.githubusercontent.com/A-RYAN-1/green-light/main/docs/images/connector-dark.png
+      objectTypes:
+        - atlassian:build
+        - atlassian:deployment
+        - atlassian:repository
+      datasource:
+        onConnectionChange:
+          function: connection-change-fn
+      capabilities:
+        replicatesPermissions: false
+        syncFidelity: upsert
+        supportsIncrementalSync: false
+  scheduledTrigger:
+    - key: connector-sync
+      function: connector-sync-fn
+      interval: hour
   rovo:agent:
     - key: release-captain
       name: Release Captain
@@ -107,3 +132,6 @@ permissions:
     - read:graph:build:external
     - read:graph:deployment:external
     - read:graph:commit:external
+    - write:object:jira
+    - read:object:jira
+    - delete:object:jira
