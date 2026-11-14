@@ -28,24 +28,19 @@ Not deployed yet to a public URL: the app is installed on a Forge demo site, whi
 3. In Rovo chat choose **Release Captain** and ask "Is Mobile 2.4.0 in MOBL safe to ship?": the answer lists the same blockers and says the pull requests, builds and deployments are synthetic demo data.
 4. Connect an MCP client with [docs/mcp.md](docs/mcp.md) and ask the same question.
 
-Screenshots taken on the demo site on 2026-11-13. The seeded release `Mobile 2.4.0` (red, score 28, synthetic evidence labelled as such), light and dark:
+Screenshots taken on the demo site (dark theme). The seeded release `Mobile 2.4.0` (red, score 28, synthetic evidence labelled as such):
 
-| Light | Dark |
-|---|---|
-| ![Green Light page, Mobile 2.4.0, light](docs/images/mobile-page-light.png) | ![Green Light page, Mobile 2.4.0, dark](docs/images/mobile-page-dark.png) |
-| ![Work items, light](docs/images/mobile-items-light.png) | ![Work items, dark](docs/images/mobile-items-dark.png) |
+![Green Light page, Mobile 2.4.0](docs/images/mobile-page-dark.png)
+
+![Work items, Mobile 2.4.0](docs/images/mobile-items-dark.png)
 
 The Release Captain agent in Rovo chat gives the same verdict and the same reasons, each linked:
 
-| Light | Dark |
-|---|---|
-| ![Release Captain answer, light](docs/images/rovo-answer-light.png) | ![Release Captain answer, dark](docs/images/rovo-answer-dark.png) |
+![Release Captain answer](docs/images/rovo-answer-dark.png)
 
 `Version 1.0` is a real release with no seeded data: nine amber items, evidence from Jira and Teamwork Graph.
 
-| Light | Dark |
-|---|---|
-| ![Green Light page, Version 1.0, light](docs/images/page-light.png) | ![Green Light page, Version 1.0, dark](docs/images/page-dark.png) |
+![Green Light page, Version 1.0](docs/images/page-dark.png)
 
 The same question asked from Claude Code through the MCP server (OAuth consent, then `check-release`); the answer matches the page and states that the pull requests, builds and deployments are synthetic:
 

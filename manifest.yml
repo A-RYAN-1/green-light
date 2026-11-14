@@ -28,6 +28,7 @@ modules:
       objectTypes:
         - atlassian:build
         - atlassian:deployment
+        - atlassian:pull-request
         - atlassian:repository
       datasource:
         onConnectionChange:

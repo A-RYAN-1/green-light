@@ -2,7 +2,7 @@
 // graph.setObjects. Pure (no platform calls) so it is unit tested. Every object is labelled
 // "(synthetic demo)" in its display name and links to docs/demo.md, so evidence read back from the
 // graph is never mistaken for a real pipeline.
-import { DEMO_ITEMS, demoAnchor, type DemoBuildState, type DemoDeployState, type DemoEnv } from "../demo/fixture.js";
+import { DEMO_ITEMS, demoAnchor, type DemoBuildState, type DemoDeployState, type DemoEnv, type DemoPrState } from "../demo/fixture.js";
 
 export const REPOSITORY_ID = "green-light-demo-mobile";
 const REPO_URL = "https://github.com/A-RYAN-1/green-light/blob/main/docs/demo.md";
@@ -41,6 +41,8 @@ const ENV_TYPE: Record<DemoEnv, string> = {
   production: "PRODUCTION",
 };
 
+const PR_STATUS: Record<DemoPrState, string> = { OPEN: "open", MERGED: "merged", DECLINED: "declined", DRAFT: "draft" };
+
 const containerKey = { type: "atlassian:repository" as const, value: { repositoryId: REPOSITORY_ID } };
 
 /** The repository the builds belong to; the connector sends it with them. */
@@ -73,6 +75,28 @@ export function demoGraphObjects(keysBySeed: Record<string, string>, now: string
   for (const item of DEMO_ITEMS) {
     const key = keysBySeed[item.id];
     if (!key) continue;
+    if (item.pr) {
+      out.push({
+        schemaVersion: SCHEMA,
+        id: `pullRequest/${key}`,
+        updateSequenceNumber: seq,
+        displayName: `${item.pr.title} (synthetic demo)`,
+        url: demoAnchor("pr", key),
+        createdAt: now,
+        lastUpdatedAt: now,
+        containerKey,
+        permissions: PERMISSIONS,
+        associations: link(key, now),
+        "atlassian:pull-request": {
+          title: `${item.pr.title} (synthetic demo)`,
+          displayId: `#${key}`,
+          status: PR_STATUS[item.pr.state],
+          sourceBranch: `feature/${key.toLowerCase()}`,
+          destinationBranch: "main",
+          reviewers: [],
+        },
+      });
+    }
     (item.builds ?? []).forEach((b, n) => {
       out.push({
         schemaVersion: SCHEMA,
