@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import ForgeReconciler, { Box, Inline, Link, Lozenge, Spinner, Stack, Text, Textfield, useConfig, xcss } from '@forge/react';
+import ForgeReconciler, { Box, Inline, Label, Link, Lozenge, Spinner, Stack, Text, Textfield, useConfig, xcss } from '@forge/react';
 import { invoke } from '@forge/bridge';
 
 // GL-9: the release status card for a Confluence page. Colours come from design tokens only.
@@ -18,19 +18,21 @@ const VERDICT = {
 
 const Config = () => (
   <>
-    <Textfield name="projectKey" label="Jira project key" placeholder="MOBL" />
-    <Textfield name="version" label="Release name (empty: next unreleased)" placeholder="Mobile 2.4.0" />
+    <Label labelFor="projectKey">Jira project key</Label>
+    <Textfield id="projectKey" name="projectKey" placeholder="MOBL" />
+    <Label labelFor="version">Release name (empty: next unreleased)</Label>
+    <Textfield id="version" name="version" placeholder="Mobile 2.4.0" />
   </>
 );
 
 const App = () => {
   const config = useConfig();
-  const [state, setState] = useState({ loading: true });
+  const [state, setState] = useState({ loading: false });
   const projectKey = config?.projectKey?.trim();
   const version = config?.version?.trim();
 
   useEffect(() => {
-    if (config === undefined) return;
+    // useConfig is undefined until the macro has been configured, so that means "not configured yet".
     if (!projectKey) {
       setState({ loading: false });
       return;
