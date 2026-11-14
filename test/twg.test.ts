@@ -217,3 +217,11 @@ describe("describeErrors", () => {
     );
   });
 });
+
+describe("mapTwgNodes seeded twin", () => {
+  it("keeps only the labelled pull request when the same one is also listed unlabelled", () => {
+    const pr = (id: string, title: string) => ({ __typename: "ExternalPullRequest", id, title, url: `https://x/${id}`, status: "OPEN" }) as never;
+    const r = mapTwgNodes([pr("1", "Do it"), pr("2", "Do it (synthetic demo)"), pr("3", "Other")]);
+    expect(r.pullRequests.map((p) => p.title)).toEqual(["Do it (synthetic demo)", "Other"]);
+  });
+});

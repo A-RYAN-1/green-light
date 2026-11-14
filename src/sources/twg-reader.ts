@@ -103,7 +103,19 @@ export function mapTwgNodes(nodes: TwgNode[]): DevEvidence {
         break;
     }
   });
-  return { pullRequests, builds, deployments };
+  return { pullRequests: dropSeededTwins(pullRequests), builds, deployments };
+}
+
+const DEMO_SUFFIX = " (synthetic demo)";
+
+/**
+ * The seeded demo pull request reaches the graph through Jira's dev data and the connector writes the
+ * same pull request labelled "(synthetic demo)". Keep the labelled one so a demo item never lists the
+ * same pull request twice, one of them unlabelled.
+ */
+function dropSeededTwins(prs: PullRequest[]): PullRequest[] {
+  const labelled = new Set(prs.filter((p) => p.title.endsWith(DEMO_SUFFIX)).map((p) => p.title.slice(0, -DEMO_SUFFIX.length)));
+  return prs.filter((p) => p.title.endsWith(DEMO_SUFFIX) || !labelled.has(p.title));
 }
 
 const NULL_NODE = /path '\/jiraWorkItemDevelopmentArtifacts\/edges\[(\d+)\]\/node' was declared as a non null type/g;
