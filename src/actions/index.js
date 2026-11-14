@@ -12,7 +12,7 @@ import {
 
 // Rovo calls these with the action inputs as the payload. They run as the asking user.
 
-async function load(payload, context) {
+export async function load(payload, context) {
   const projectKey = String(payload?.projectKey ?? '').trim().toUpperCase();
   if (!projectKey) throw new CaptainError('Which Jira project key should I check?');
   const api = forgeJiraApi();
@@ -45,7 +45,7 @@ function stale(checkedAt) {
 }
 
 /** Says where the evidence came from, and always says so when it is synthetic demo data. */
-function provenance(result) {
+export function provenance(result) {
   const o = result.evidenceOrigins ?? [];
   if (o.includes('synthetic-demo')) {
     return 'Note: the pull requests, builds and deployments in this release are synthetic demo data bundled with Green Light (Teamwork Graph had none for these work items); the work items, statuses and runbook are real Jira and Confluence data. ';
