@@ -86,7 +86,7 @@ The same question asked from Claude Code through the MCP server (OAuth consent, 
 
 ## Why it exists
 
-Release managers answer "can we ship?" by opening every ticket, its pull request, the last build and the deploy log. The evidence is already linked in Atlassian's tools; nothing reads it as one verdict with the missing proof named. Building it showed how much of the work is deciding what to do when evidence is unreadable: the app says "No verdict" and why, and never guesses green. Built for Codegeist 2026 (Rovo, Forge and MCP tracks).
+Release managers answer "can we ship?" by opening every ticket, its pull request, the last build and the deploy log. The evidence is already linked in Atlassian's tools; nothing reads it as one verdict with the missing proof named. Building it showed how much of the work is deciding what to do when evidence is unreadable: an item it cannot read is shown amber with the reason, and the app never guesses green. Built for Codegeist 2026 (Rovo, Forge and MCP tracks).
 
 ## How it works
 
@@ -136,7 +136,7 @@ Tech stack:
 Design decisions:
 
 - **A pure engine, I/O at the edges.** The engine takes plain data and returns findings, so every rule has a unit test and the three surfaces share one verdict. The cost is a mapping layer per source.
-- **Unreadable evidence is an error, not "no evidence".** When the graph lists artifacts it cannot return, the item reports that, instead of passing as green. The cost is a "No verdict" screen where a lenient tool would show a score.
+- **Unreadable evidence is an amber item, not "no evidence".** When the graph lists artifacts it cannot return, that item reports it (rule `evidence-unreadable`) and counts as not green, instead of passing; the other items are still judged (PR #15, 2026-11-14). A failure reading the Jira item data itself still stops the verdict. The cost is a lower score on a flaky load, and a reload fixes it.
 - **Synthetic fallback only for labelled demo items.** The demo release needs pull requests and builds that Forge cannot read, so a bundled fixture serves them, but only for items carrying both demo labels, and it is labelled everywhere. Real work items never get demo data.
 - **Calls run as the user** (`asUser`), so the verdict never shows a user evidence they could not open themselves. The cost is that app-level background checks are not possible with the Teamwork Graph.
 
@@ -210,7 +210,7 @@ Rung reached: deployed and working on a demo site (checked 2026-11-12).
 Known limitations:
 
 - **Teamwork Graph returns no readable evidence for the demo items.** The graph lists the artifacts (for example 5 edges on MOBL-58) but returns every node and cursor as null, so the demo release runs on the labelled synthetic fixture. Data seeded through Jira's own development-information APIs is stored separately from the Teamwork Graph, which is the likely cause (not confirmed).
-- **An intermittent "not permitted" error.** On 2026-11-12 one page load, with the Rovo panel open, showed "No verdict" with `User is not permitted to query this organization` from `/graphStore/cypherQueryV2`; other loads minutes apart worked. The fallback to the demo fixture should have applied and did not; the cause is not found yet. It is the first item on the roadmap.
+- **An intermittent "not permitted" error.** On 2026-11-12 one page load, with the Rovo panel open, showed "No verdict" with `User is not permitted to query this organization` from `/graphStore/cypherQueryV2`; other loads minutes apart worked. Retry with backoff (PR #11, #12) clears it on reload, and an item that still fails now shows amber instead of failing the page (PR #15).
 - Bitbucket REST enrichment and the Bitbucket merge check are not built.
 - The Rovo and MCP surfaces are Forge Preview features.
 
