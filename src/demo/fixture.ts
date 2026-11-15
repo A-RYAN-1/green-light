@@ -4,7 +4,7 @@
 // always shown labelled as synthetic.
 
 export const DEMO_LABEL = "green-light-demo";
-export const DEMO_DOC = "https://github.com/A-RYAN-1/green-light/blob/main/docs/demo.md";
+export const DEMO_DOC = "https://green-light-evidence.vercel.app/";
 
 export type DemoPrState = "OPEN" | "MERGED" | "DECLINED" | "DRAFT";
 export type DemoBuildState = "successful" | "failed" | "in_progress";

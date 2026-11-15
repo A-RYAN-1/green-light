@@ -4,7 +4,7 @@
 import { asApp, route } from '@forge/api';
 import { timingSafeEqual } from 'node:crypto';
 
-const DEMO = 'https://github.com/A-RYAN-1/green-light/blob/main/docs/demo.md';
+const DEMO = 'https://green-light-evidence.vercel.app/';
 
 function reply(statusCode, body) {
   return { statusCode, headers: { 'Content-Type': ['application/json'] }, body: JSON.stringify(body) };

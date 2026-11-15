@@ -5,7 +5,7 @@
 import { DEMO_ITEMS, demoAnchor, type DemoBuildState, type DemoDeployState, type DemoEnv, type DemoPrState } from "../demo/fixture.js";
 
 export const REPOSITORY_ID = "green-light-demo-mobile";
-const REPO_URL = "https://github.com/A-RYAN-1/green-light/blob/main/docs/demo.md";
+const REPO_URL = "https://green-light-evidence.vercel.app/";
 const SCHEMA = "2.0";
 
 type Permissions = { accessControls: Array<{ principals: Array<{ type: "ATLASSIAN_WORKSPACE" }> }> };

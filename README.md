@@ -23,7 +23,7 @@ For a Jira version it checks every work item against its pull requests, builds, 
 
 Not deployed yet to a public URL: the app is installed on a Forge demo site, which is not public. To try it you need your own free Atlassian developer site (see [Deployment](#deployment)). On the demo site, with the seeded release `Mobile 2.4.0` in project `MOBL`:
 
-1. Open the project, then the **Green Light** tab, and pick `Mobile 2.4.0`: the verdict is red, score 28, with 3 red, 2 amber and 2 green work items, each reason linking to its evidence page in [docs/demo.md](docs/demo.md).
+1. Open the project, then the **Green Light** tab, and pick `Mobile 2.4.0`: the verdict is red, score 28, with 3 red, 2 amber and 2 green work items, each reason linking to its evidence page in [public evidence page](https://green-light-evidence.vercel.app/).
 2. Pick `Version 1.0`: nine amber items, each "not done" with its status named.
 3. In Rovo chat choose **Release Captain** and ask "Is Mobile 2.4.0 in MOBL safe to ship?": the answer lists the same blockers and says the pull requests, builds and deployments marked (synthetic demo) are made-up data the connector wrote into the graph.
 4. Connect an MCP client with [docs/mcp.md](docs/mcp.md) and ask the same question.
@@ -149,7 +149,8 @@ src/frontend    release page
 src/resolvers   page resolvers
 src/actions     Forge action entry points
 scripts         check-live, seed-demo, demo-doc
-docs            demo.md (evidence pages), mcp.md (client setup)
+docs            demo.md (evidence source), mcp.md (client setup)
+site            public evidence page and connector icons (Vercel, built by scripts/site-build.mjs)
 ```
 
 </details>
