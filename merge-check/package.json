@@ -1,0 +1,8 @@
+{
+  "name": "green-light-merge-check",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "tsc -p ../tsconfig.build.json --outDir dist" },
+  "dependencies": { "@forge/api": "^8.5.0" }
+}

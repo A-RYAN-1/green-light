@@ -1,0 +1,26 @@
+modules:
+  bitbucket:mergeCheck:
+    - key: green-light-merge-check
+      function: merge-check-fn
+      name: Green Light release check
+      description: Blocks a pull request whose Jira issue is not safe to ship, and
+        links the evidence.
+      triggers:
+        - on-code-pushed
+        - on-reviewer-status-changed
+  function:
+    - key: merge-check-fn
+      handler: index.mergeCheck
+permissions:
+  scopes:
+    - read:pullrequest:bitbucket
+  external:
+    fetch:
+      backend:
+        - one-atlas-yucj.atlassian.net
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/f400dbd7-e7ba-4d9e-b77d-7cc381195fe4
