@@ -26,7 +26,9 @@ async function resultFor(key) {
   const project = issue.fields.project;
   const source = new JiraEvidenceSource(jira, `https://${JIRA_SITE}`, new DemoEvidenceReader());
   const release = await source.loadRelease({ versionId: version.id, projectKey: project.key, projectId: String(project.id) });
-  return evaluateRelease(release).items.find((i) => i.key === key);
+  const result = evaluateRelease(release);
+  const item = result.items.find((i) => i.key === key);
+  return item && { ...item, synthetic: (result.evidenceOrigins ?? []).includes('synthetic-demo') };
 }
 
 export async function mergeCheck(event) {
@@ -47,6 +49,8 @@ export async function mergeCheck(event) {
     }
   }
   const d = mergeDecision(keys, results);
+  console.log(`green-light merge check: PR ${pullrequest.id} keys ${keys.join(',') || '-'} verdict ${d.verdict} allowed ${d.allowed}`);
   const links = d.links.length ? ` Evidence: ${d.links.slice(0, 3).join(' ')}` : '';
-  return { success: d.allowed, message: (d.message + links).slice(0, 900) };
+  const demo = results.some((r) => r.synthetic) ? ' Note: pull request, build and deployment evidence is synthetic demo data.' : '';
+  return { success: d.allowed, message: (d.message + links + demo).slice(0, 900) };
 }

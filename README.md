@@ -208,7 +208,7 @@ Known limitations:
 
 - **The demo evidence is synthetic.** Data seeded through Jira's development-information APIs came back from the graph as null nodes (2026-11-12), so the demo release is now written into the graph by the app's connector instead; it is still made-up data, labelled as such. A real customer release reads real graph evidence the same way.
 - **An intermittent "not permitted" error.** On 2026-11-12 one page load, with the Rovo panel open, showed "No verdict" with `User is not permitted to query this organization` from `/graphStore/cypherQueryV2`; other loads minutes apart worked. Retry with backoff (PR #11, #12) clears it on reload, and an item that still fails now shows amber instead of failing the page (PR #15).
-- Bitbucket REST enrichment and the Bitbucket merge check are not built.
+- Bitbucket REST enrichment is not built. The Bitbucket merge check is a second Forge app (`merge-check/`); on the free Bitbucket plan a failed check is shown on the pull request but cannot block the Merge button (Required is Premium only), and it reads Jira over REST with an API token kept as an encrypted Forge variable.
 - The Rovo and MCP surfaces are Forge Preview features.
 
 Roadmap:
@@ -222,7 +222,7 @@ Roadmap:
 - [x] GL-6 MCP tools (PR #8)
 - [ ] Fix the intermittent "not permitted" page error
 - [x] GL-7 Teamwork Graph connector for the demo release (PR #17, #18)
-- [ ] GL-8 Bitbucket merge check
+- [x] GL-8 Bitbucket merge check: pull request MOBL-59 shows "Did not pass" with the reasons and evidence link (checked 2026-11-16, workspace green-light-lab)
 - [ ] Connector icons hosted publicly before a Marketplace listing
 
 ## Credits
