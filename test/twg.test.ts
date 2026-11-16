@@ -98,7 +98,7 @@ describe("DemoEvidenceReader", () => {
     expect(await demo.read(ref("MOBL-99", ["green-light-demo", "gl-seed-z"]))).toBeNull();
     const b = await demo.read(ref("MOBL-59", ["green-light-demo", "gl-seed-b"]));
     expect(b?.pullRequests).toEqual([
-      { id: "pr-MOBL-59", title: "Use the new biometric prompt API", url: expect.stringMatching(/docs\/demo\.md#pr-mobl-59$/), state: "open" },
+      { id: "pr-MOBL-59", title: "Use the new biometric prompt API", url: "https://green-light-evidence.vercel.app/#pr-mobl-59", state: "open" },
     ]);
   });
 });

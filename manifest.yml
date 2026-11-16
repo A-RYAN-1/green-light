@@ -32,8 +32,8 @@ modules:
     - key: green-light-connector
       name: Green Light release evidence
       icons:
-        light: https://raw.githubusercontent.com/A-RYAN-1/green-light/main/docs/images/connector-light.png
-        dark: https://raw.githubusercontent.com/A-RYAN-1/green-light/main/docs/images/connector-dark.png
+        light: https://green-light-evidence.vercel.app/connector-light.png
+        dark: https://green-light-evidence.vercel.app/connector-dark.png
       objectTypes:
         - atlassian:build
         - atlassian:deployment
