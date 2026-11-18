@@ -92,7 +92,7 @@ modules:
           title: Version
           type: string
           required: false
-          description: Name of the Jira version. Leave empty for the next unreleased version.
+          description: Full name of the Jira version exactly as in Jira, including any prefix, for example Mobile 2.4.0. Leave empty for the next unreleased version.
     - key: list-blockers
       name: List blockers
       function: list-blockers-fn
@@ -108,7 +108,7 @@ modules:
           title: Version
           type: string
           required: false
-          description: Name of the Jira version. Leave empty for the next unreleased version.
+          description: Full name of the Jira version exactly as in Jira, including any prefix, for example Mobile 2.4.0. Leave empty for the next unreleased version.
     - key: draft-release-notes
       name: Draft release notes
       function: draft-notes-fn
@@ -124,7 +124,7 @@ modules:
           title: Version
           type: string
           required: false
-          description: Name of the Jira version. Leave empty for the next unreleased version.
+          description: Full name of the Jira version exactly as in Jira, including any prefix, for example Mobile 2.4.0. Leave empty for the next unreleased version.
     - key: publish-release-notes
       name: Publish release notes
       function: publish-notes-fn
@@ -140,7 +140,7 @@ modules:
           title: Version
           type: string
           required: false
-          description: Name of the Jira version. Leave empty for the next unreleased version.
+          description: Full name of the Jira version exactly as in Jira, including any prefix, for example Mobile 2.4.0. Leave empty for the next unreleased version.
         spaceKey:
           title: Space key
           type: string
@@ -161,7 +161,7 @@ modules:
           title: Version
           type: string
           required: false
-          description: Name of the Jira version. Leave empty for the next unreleased version.
+          description: Full name of the Jira version exactly as in Jira, including any prefix, for example Mobile 2.4.0. Leave empty for the next unreleased version.
 resources:
   - key: macro
     path: src/macro/index.jsx
