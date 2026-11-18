@@ -38,6 +38,16 @@ The Release Captain agent in Rovo chat gives the same verdict and the same reaso
 
 ![Release Captain answer](docs/images/rovo-answer-dark.png)
 
+Release Captain also writes, always after a confirmation card, and always as the signed-in user, so Jira and Confluence permissions decide what is allowed. `comment-on-blockers` adds one comment to each red work item with the reasons and an evidence link, and skips an item that already has it:
+
+![Jira comment written by Release Captain](docs/images/captain-comment-dark.png)
+
+`publish-release-notes` creates a Confluence page in a space you name. Open problems stay in the notes:
+
+![Confirmation card for publishing release notes](docs/images/captain-publish-card-dark.png)
+
+![Release notes page created in Confluence](docs/images/captain-notes-page-dark.png)
+
 `Version 1.0` is a real release with no seeded data: nine amber items, evidence from Jira and Teamwork Graph.
 
 ![Green Light page, Version 1.0](docs/images/page-dark.png)
@@ -80,6 +90,8 @@ The same question asked from Claude Code through the MCP server (OAuth consent, 
 **Teamwork Graph connector** (GL-7, PR #17, #18, #19 to #22). A `graph:connector` module writes the demo release into Teamwork Graph as the app: builds, deployments, repositories and pull requests (`atlassian:build`, `atlassian:deployment`, `atlassian:repository`, `atlassian:pull-request`), each linked to its work item by `issueIdOrKeys`. An org admin connects it once (admin console, Connected apps, Connections); `onConnectionChange` syncs on connect and an hourly `syncConnector` trigger keeps it current (logs show "connector synced 19 of 19 objects for 7 demo items"). Every object name says "(synthetic demo)". The page then reads real graph nodes, and the synthetic fallback only answers for an item the graph has nothing for. A seeded pull request that the graph also holds is dropped in favour of its labelled twin, and an item with no evidence at all no longer counts as synthetic.
 
 **Evidence page** (GL-10, PR #26). Evidence links and connector icons point to a public, non-GitHub page (https://green-light-evidence.vercel.app/), so Rovo answers no longer show a "Connect your Github account" chip.
+
+**Release Captain writes** (GL-11, PR #29, #30). Two more Rovo actions, `publish-release-notes` (creates a Confluence page, scopes `write:page:confluence` and `read:space:confluence`) and `comment-on-blockers` (one Jira comment per red item, scope `write:jira-work`). Reads accept a version name with its prefix dropped when exactly one version ends with it; writes require the exact name and list the versions otherwise.
 
 **MCP tools** (GL-6, PR #8). The same three actions exposed through Forge's `rovo:mcp` module (Preview), running with the calling user's Jira permissions. See [docs/mcp.md](docs/mcp.md).
 
@@ -227,6 +239,7 @@ Roadmap:
 - [x] GL-7 Teamwork Graph connector for the demo release (PR #17, #18)
 - [x] GL-8 Bitbucket merge check: pull request MOBL-59 shows "Did not pass" with the reasons and evidence link (checked 2026-11-16, workspace green-light-lab)
 - [x] GL-10 Evidence links and connector icons on a public non-GitHub page (PR #26)
+- [x] GL-11 Release Captain writes release notes to Confluence and comments on red items (PR #29, #30; checked 2026-11-18)
 - [ ] Connector icons hosted publicly before a Marketplace listing
 
 ## Credits
