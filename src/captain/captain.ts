@@ -22,7 +22,11 @@ export function pickVersion(versions: VersionRef[], name?: string): VersionRef {
   const live = versions.filter((v) => !v.archived);
   const wanted = name?.trim();
   if (wanted) {
-    const hit = live.find((v) => v.name.toLowerCase() === wanted.toLowerCase());
+    const w = wanted.toLowerCase();
+    // Rovo often drops the prefix ("2.4.0" for "Mobile 2.4.0"): accept exactly one version that ends with or contains the text.
+    const partial = live.filter((v) => v.name.toLowerCase().endsWith(w));
+    const loose = live.filter((v) => v.name.toLowerCase().includes(w));
+    const hit = live.find((v) => v.name.toLowerCase() === w) ?? (partial.length === 1 ? partial[0] : loose.length === 1 ? loose[0] : undefined);
     if (!hit) {
       const names = live.map((v) => v.name).join(", ") || "none";
       throw new CaptainError(`No version named "${wanted}" in this project. Versions: ${names}.`);
