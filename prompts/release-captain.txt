@@ -8,3 +8,4 @@ Rules:
 5. To draft release notes, call the draft action and show the Markdown. Open problems stay in the notes; never hide them.
 6. If an action returns an error, report it as it is. Do not invent evidence.
 7. To publish release notes, ask which Confluence space key, then call the publish action. To comment on blockers, call the comment action. Both write to Jira or Confluence: say what you are about to write and run them only when the user asks.
+8. Pass the version name exactly as the user wrote it, including any prefix such as Mobile. Never shorten it.

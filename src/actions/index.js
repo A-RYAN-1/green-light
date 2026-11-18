@@ -15,13 +15,13 @@ import {
 
 // Rovo calls these with the action inputs as the payload. They run as the asking user.
 
-export async function load(payload, context) {
+export async function load(payload, context, exact = false) {
   const projectKey = String(payload?.projectKey ?? '').trim().toUpperCase();
   if (!projectKey) throw new CaptainError('Which Jira project key should I check?');
   const api = forgeJiraApi();
   const project = await api.getJson(`/rest/api/3/project/${encodeURIComponent(projectKey)}`);
   const versions = await api.getJson(`/rest/api/3/project/${encodeURIComponent(projectKey)}/versions`);
-  const version = pickVersion(versions, payload?.version);
+  const version = pickVersion(versions, payload?.version, exact);
   const info = await api.getJson('/rest/api/3/serverInfo');
   try {
     const cloudId = cloudIdOf(payload?.context, context);
@@ -92,7 +92,7 @@ export const draftReleaseNotes = guarded(async (payload) => {
 export const publishReleaseNotes = guarded(async (payload, context) => {
   const spaceKey = String(payload?.spaceKey ?? '').trim();
   if (!spaceKey) throw new CaptainError('Which Confluence space key should the release notes go into?');
-  const { version, result, releaseDate } = await load(payload, context);
+  const { version, result, releaseDate } = await load(payload, context, true);
   const spaces = await forgeWriter.confluence('GET', `/wiki/api/v2/spaces?keys=${encodeURIComponent(spaceKey)}`);
   const space = spaces?.results?.[0];
   if (!space) throw new CaptainError(`I cannot see a Confluence space with key ${spaceKey}.`);
@@ -109,7 +109,7 @@ export const publishReleaseNotes = guarded(async (payload, context) => {
 
 /** Comments once on each red work item; an item that already carries the comment is skipped. */
 export const commentOnBlockers = guarded(async (payload, context) => {
-  const { version, result } = await load(payload, context);
+  const { version, result } = await load(payload, context, true);
   const blockers = blockersOf(result, false);
   const done = [];
   const skipped = [];

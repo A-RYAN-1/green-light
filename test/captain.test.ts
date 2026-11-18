@@ -27,6 +27,17 @@ describe("pickVersion", () => {
     { id: "4", name: "2.2", released: false, archived: true },
   ];
   it("finds by name ignoring case", () => expect(pickVersion(v, " 2.4 ").id).toBe("3"));
+  it("reads accept a name without its prefix only when one version ends with it", () => {
+    const w = [{ id: "9", name: "Mobile 2.4.0", released: false, archived: false }, { id: "6", name: "Mobile 2.4.0.1", released: false, archived: false }, { id: "8", name: "Version 1.0", released: true, archived: false }];
+    expect(pickVersion(w, "2.4.0").id).toBe("9");
+    expect(() => pickVersion([...w, { id: "7", name: "Web 2.4.0", released: false, archived: false }], "2.4.0")).toThrow(CaptainError);
+    expect(() => pickVersion([w[1]!], "2.4.0")).toThrow(CaptainError);
+  });
+  it("writes never guess", () => {
+    const w = [{ id: "9", name: "Mobile 2.4.0", released: false, archived: false }];
+    expect(() => pickVersion(w, "2.4.0", true)).toThrow(/Versions: Mobile 2.4.0/);
+    expect(pickVersion(w, "mobile 2.4.0", true).id).toBe("9");
+  });
   it("defaults to the soonest unreleased", () => expect(pickVersion(v).id).toBe("3"));
   it("ignores archived versions", () => expect(() => pickVersion(v, "2.2")).toThrow(CaptainError));
   it("fails when nothing is open", () => expect(() => pickVersion([v[0]!])).toThrow(/no unreleased/));
