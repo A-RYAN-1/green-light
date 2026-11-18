@@ -79,6 +79,8 @@ The same question asked from Claude Code through the MCP server (OAuth consent, 
 
 **Teamwork Graph connector** (GL-7, PR #17, #18, #19 to #22). A `graph:connector` module writes the demo release into Teamwork Graph as the app: builds, deployments, repositories and pull requests (`atlassian:build`, `atlassian:deployment`, `atlassian:repository`, `atlassian:pull-request`), each linked to its work item by `issueIdOrKeys`. An org admin connects it once (admin console, Connected apps, Connections); `onConnectionChange` syncs on connect and an hourly `syncConnector` trigger keeps it current (logs show "connector synced 19 of 19 objects for 7 demo items"). Every object name says "(synthetic demo)". The page then reads real graph nodes, and the synthetic fallback only answers for an item the graph has nothing for. A seeded pull request that the graph also holds is dropped in favour of its labelled twin, and an item with no evidence at all no longer counts as synthetic.
 
+**Evidence page** (GL-10, PR #26). Evidence links and connector icons point to a public, non-GitHub page (https://green-light-evidence.vercel.app/), so Rovo answers no longer show a "Connect your Github account" chip.
+
 **MCP tools** (GL-6, PR #8). The same three actions exposed through Forge's `rovo:mcp` module (Preview), running with the calling user's Jira permissions. See [docs/mcp.md](docs/mcp.md).
 
 ## Why it exists
@@ -224,6 +226,7 @@ Roadmap:
 - [ ] Fix the intermittent "not permitted" page error
 - [x] GL-7 Teamwork Graph connector for the demo release (PR #17, #18)
 - [x] GL-8 Bitbucket merge check: pull request MOBL-59 shows "Did not pass" with the reasons and evidence link (checked 2026-11-16, workspace green-light-lab)
+- [x] GL-10 Evidence links and connector icons on a public non-GitHub page (PR #26)
 - [ ] Connector icons hosted publicly before a Marketplace listing
 
 ## Credits

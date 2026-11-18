@@ -21,7 +21,7 @@ const Config = () => (
     <Label labelFor="projectKey">Jira project key</Label>
     <Textfield id="projectKey" name="projectKey" placeholder="MOBL" />
     <Label labelFor="version">Release name (empty: next unreleased)</Label>
-    <Textfield id="version" name="version" placeholder="Mobile 2.4.0" />
+    <Textfield id="version" name="version" placeholder="e.g. Mobile 2.4.0" />
   </>
 );
 
