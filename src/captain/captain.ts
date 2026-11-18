@@ -127,7 +127,10 @@ export function releaseNotesStorage(result: ReleaseResult, releaseDate?: string 
   if (open.length > 0 || result.releaseFindings.length > 0) {
     out.push("<h2>Open before release</h2><ul>");
     for (const f of result.releaseFindings) out.push(`<li>${esc(f.message)}</li>`);
-    for (const i of open) out.push(`<li>${link(i)}: ${esc(i.findings.map((f) => f.message).join("; "))}</li>`);
+    for (const i of open) {
+      const reasons = i.findings.map((f) => `<li>${esc(f.message)}</li>`).join("");
+      out.push(`<li>${link(i)}${reasons ? `<ul>${reasons}</ul>` : ""}</li>`);
+    }
     out.push("</ul>");
   }
   out.push(`<p>Verdict at drafting time: ${esc(result.verdict)}, score ${result.score}.</p>`);

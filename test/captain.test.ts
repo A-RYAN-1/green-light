@@ -79,6 +79,7 @@ describe("write payloads", () => {
     expect(h).toContain('<a href="https://x/M-3">M-3</a>');
     expect(h).toContain("Planned release date: 2026-12-01");
     expect(h).not.toContain("<b>");
+    expect(h).toContain("<li><a href=\"https://x/M-1\">M-1</a> Login &lt;b&gt;&amp;<ul><li>PR open</li></ul></li>");
   });
   it("comment body carries the marker and one link per reason", () => {
     const b = blockersOf(result, false)[0]!;
