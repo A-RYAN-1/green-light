@@ -95,6 +95,15 @@ The same question asked from Claude Code through the MCP server (OAuth consent, 
 
 **MCP tools** (GL-6, PR #8). The same three actions exposed through Forge's `rovo:mcp` module (Preview), running with the calling user's Jira permissions. See [docs/mcp.md](docs/mcp.md).
 
+## Verified on real data (2026-11-18)
+
+Most of the demo release is synthetic and labelled so. One item was also checked with real evidence: GitHub for Atlassian (the free Marketplace app) is connected to this repository, and pull request #32 carried `MOBL-59` in its branch and title.
+- The pull request, branch, commit and the real GitHub Actions run (`ci`, build #82, green) appeared in the Jira Development panel of MOBL-59.
+- While the pull request was open, the release page read it as a real reason ("MOBL-59 is Done but pull request ... is not merged"), next to the synthetic twin.
+- After the merge, the real reason was gone and the Development panel showed the pull request as merged.
+
+Not yet checked on real data: real deployments, and the Release Captain chat answer for the real pull request. The item stays red because its synthetic twin is unmerged.
+
 ## Why it exists
 
 Release managers answer "can we ship?" by opening every ticket, its pull request, the last build and the deploy log. The evidence is already linked in Atlassian's tools; nothing reads it as one verdict with the missing proof named. Building it showed how much of the work is deciding what to do when evidence is unreadable: an item it cannot read is shown amber with the reason, and the app never guesses green. Built for Codegeist 2026 (Rovo, Forge and MCP tracks).
