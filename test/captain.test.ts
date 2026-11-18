@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { evaluateRelease } from "../src/engine/index.js";
-import { CaptainError, blockerComment, blockersOf, pickVersion, releaseNotesDraft, verdictText } from "../src/captain/captain.js";
+import { COMMENT_MARKER, CaptainError, blockerCommentAdf, releaseNotesStorage, blockerComment, blockersOf, pickVersion, releaseNotesDraft, verdictText } from "../src/captain/captain.js";
 import type { ReleaseResult } from "../src/engine/index.js";
 
 const finding = (rule: any, severity: any, itemKey: string, message: string) => ({ rule, severity, itemKey, message, url: `https://x/${itemKey}` });
@@ -56,5 +56,25 @@ describe("answers", () => {
   it("green release has no blockers", () => {
     const g = evaluateRelease({ id: "1", name: "g", url: "u", items: [], documents: [], policy: { preReleaseEnvironment: "staging", requireRunbook: false } });
     expect(blockersOf(g)).toEqual([]);
+  });
+});
+
+describe("write payloads", () => {
+  it("storage notes escape text and keep open items listed", () => {
+    const r = { ...result, items: [{ ...result.items[0]!, summary: "Login <b>&" }, ...result.items.slice(1)] };
+    const h = releaseNotesStorage(r, "2026-12-01");
+    expect(h).toContain("Login &lt;b&gt;&amp;");
+    expect(h).toContain("<h2>Open before release</h2>");
+    expect(h).toContain('<a href="https://x/M-3">M-3</a>');
+    expect(h).toContain("Planned release date: 2026-12-01");
+    expect(h).not.toContain("<b>");
+  });
+  it("comment body carries the marker and one link per reason", () => {
+    const b = blockersOf(result, false)[0]!;
+    const adf = blockerCommentAdf(b) as any;
+    const text = JSON.stringify(adf);
+    expect(text).toContain(COMMENT_MARKER);
+    expect(text).toContain("https://x/M-1");
+    expect(adf.content[1].content).toHaveLength(b.reasons.length);
   });
 });

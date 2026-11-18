@@ -60,3 +60,26 @@ export function cloudIdOf(...contexts: unknown[]): string | undefined {
   }
   return undefined;
 }
+
+type Call = (url: unknown, init?: RequestInit) => Promise<Response>;
+
+function init(method: string, body?: unknown): RequestInit {
+  return { method, headers: { Accept: "application/json", "Content-Type": "application/json" }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) };
+}
+
+async function send(res: Response, what: string): Promise<unknown> {
+  if (!res.ok) throw new Error(`${what} answered ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  return res.status === 204 ? {} : res.json();
+}
+
+/** Writes run as the asking user only, so Jira and Confluence permissions decide what is allowed. */
+export const forgeWriter = {
+  async jira(method: "GET" | "POST", path: string, body?: unknown): Promise<any> {
+    const c = asUser() as unknown as { requestJira: Call };
+    return send(await c.requestJira(assumeTrustedRoute(path), init(method, body)), `Jira ${method} ${path}`);
+  },
+  async confluence(method: "GET" | "POST", path: string, body?: unknown): Promise<any> {
+    const c = asUser() as unknown as { requestConfluence: Call };
+    return send(await c.requestConfluence(assumeTrustedRoute(path), init(method, body)), `Confluence ${method} ${path}`);
+  },
+};
