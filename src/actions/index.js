@@ -1,13 +1,16 @@
 import { kvs } from '@forge/kvs';
 import { evaluateRelease } from '../../dist/engine/index.js';
 import { TwgEvidenceSource, SourceError } from '../../dist/sources/index.js';
-import { forgeJiraApi, forgeGraphApi, cloudIdOf } from '../../dist/sources/forge-api.js';
+import { forgeJiraApi, forgeGraphApi, forgeWriter, cloudIdOf } from '../../dist/sources/forge-api.js';
 import {
   CaptainError,
   pickVersion,
   blockersOf,
   verdictText,
   releaseNotesDraft,
+  releaseNotesStorage,
+  blockerCommentAdf,
+  COMMENT_MARKER,
 } from '../../dist/captain/captain.js';
 
 // Rovo calls these with the action inputs as the payload. They run as the asking user.
@@ -83,4 +86,44 @@ export const listBlockers = guarded(async (payload, context) => {
 export const draftReleaseNotes = guarded(async (payload) => {
   const { version, result, releaseDate, checkedAt } = await load(payload);
   return { ok: true, version: version.name, checkedAt, markdown: stale(checkedAt) + '\n\n' + releaseNotesDraft(result, releaseDate) };
+});
+
+/** Creates a Confluence page with the release notes. Rovo asks the user to confirm a CREATE action first. */
+export const publishReleaseNotes = guarded(async (payload, context) => {
+  const spaceKey = String(payload?.spaceKey ?? '').trim();
+  if (!spaceKey) throw new CaptainError('Which Confluence space key should the release notes go into?');
+  const { version, result, releaseDate } = await load(payload, context);
+  const spaces = await forgeWriter.confluence('GET', `/wiki/api/v2/spaces?keys=${encodeURIComponent(spaceKey)}`);
+  const space = spaces?.results?.[0];
+  if (!space) throw new CaptainError(`I cannot see a Confluence space with key ${spaceKey}.`);
+  const title = `${version.name} release notes (draft)`;
+  const page = await forgeWriter.confluence('POST', '/wiki/api/v2/pages', {
+    spaceId: space.id,
+    status: 'current',
+    title,
+    body: { representation: 'storage', value: releaseNotesStorage(result, releaseDate) },
+  });
+  const url = page?._links?.base && page?._links?.webui ? `${page._links.base}${page._links.webui}` : undefined;
+  return { ok: true, version: version.name, title, pageId: page?.id, url, answer: `Created the Confluence page "${title}"${url ? ` (${url})` : ''}. Open items stay listed in it.` };
+});
+
+/** Comments once on each red work item; an item that already carries the comment is skipped. */
+export const commentOnBlockers = guarded(async (payload, context) => {
+  const { version, result } = await load(payload, context);
+  const blockers = blockersOf(result, false);
+  const done = [];
+  const skipped = [];
+  for (const b of blockers) {
+    const existing = await forgeWriter.jira('GET', `/rest/api/3/issue/${encodeURIComponent(b.key)}/comment?maxResults=100`);
+    if (JSON.stringify(existing?.comments ?? []).includes(COMMENT_MARKER)) {
+      skipped.push(b.key);
+      continue;
+    }
+    await forgeWriter.jira('POST', `/rest/api/3/issue/${encodeURIComponent(b.key)}/comment`, { body: blockerCommentAdf(b) });
+    done.push(b.key);
+  }
+  const answer = blockers.length === 0
+    ? `${version.name} has no red items, so I commented on nothing.`
+    : `Commented on ${done.length} red item(s): ${done.join(', ') || 'none'}. Already had the comment: ${skipped.join(', ') || 'none'}.`;
+  return { ok: true, version: version.name, commented: done, alreadyCommented: skipped, answer };
 });

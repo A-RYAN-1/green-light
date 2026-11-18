@@ -28,6 +28,10 @@ modules:
       handler: index.listBlockers
     - key: draft-notes-fn
       handler: index.draftReleaseNotes
+    - key: publish-notes-fn
+      handler: index.publishReleaseNotes
+    - key: comment-blockers-fn
+      handler: index.commentOnBlockers
   graph:connector:
     - key: green-light-connector
       name: Green Light release evidence
@@ -63,6 +67,8 @@ modules:
         - check-release
         - list-blockers
         - draft-release-notes
+        - publish-release-notes
+        - comment-on-blockers
   rovo:mcp:
     - key: green-light-mcp
       name: Green Light
@@ -119,6 +125,43 @@ modules:
           type: string
           required: false
           description: Name of the Jira version. Leave empty for the next unreleased version.
+    - key: publish-release-notes
+      name: Publish release notes
+      function: publish-notes-fn
+      actionVerb: CREATE
+      description: Creates a Confluence page with the release notes. Open problems stay listed. Ask which space first.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: Key of the Jira project.
+        version:
+          title: Version
+          type: string
+          required: false
+          description: Name of the Jira version. Leave empty for the next unreleased version.
+        spaceKey:
+          title: Space key
+          type: string
+          required: true
+          description: Key of the Confluence space that receives the page.
+    - key: comment-on-blockers
+      name: Comment on blockers
+      function: comment-blockers-fn
+      actionVerb: UPDATE
+      description: Adds one Jira comment to every red work item of the release, listing the reasons with links. Items that already have the comment are skipped.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: Key of the Jira project.
+        version:
+          title: Version
+          type: string
+          required: false
+          description: Name of the Jira version. Leave empty for the next unreleased version.
 resources:
   - key: macro
     path: src/macro/index.jsx
@@ -135,6 +178,9 @@ app:
 permissions:
   scopes:
     - read:jira-work
+    - write:jira-work
+    - write:page:confluence
+    - read:space:confluence
     - storage:app
     - write:build-info:jira
     - write:deployment-info:jira

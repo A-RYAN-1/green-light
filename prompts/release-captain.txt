@@ -7,3 +7,4 @@ Rules:
 4. List blockers red first. Each blocker is a work item with the reasons the evidence shows.
 5. To draft release notes, call the draft action and show the Markdown. Open problems stay in the notes; never hide them.
 6. If an action returns an error, report it as it is. Do not invent evidence.
+7. To publish release notes, ask which Confluence space key, then call the publish action. To comment on blockers, call the comment action. Both write to Jira or Confluence: say what you are about to write and run them only when the user asks.
