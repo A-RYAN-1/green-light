@@ -171,12 +171,15 @@ const ItemsTable = ({ items }) => {
 };
 
 // Where the pull requests, builds and deployments came from.
-const EvidenceNote = ({ origins }) =>
-  origins.includes('teamwork-graph') ? (
+const ORIGIN_LABEL = { 'teamwork-graph': 'Teamwork Graph', 'dev-summary': "Jira's Development summary" };
+const EvidenceNote = ({ origins }) => {
+  const labels = origins.map((o) => ORIGIN_LABEL[o]).filter(Boolean);
+  return labels.length ? (
     <Text size="small" color="color.text.subtlest">
-      Evidence: Jira work items and Teamwork Graph
+      Evidence: Jira work items and {labels.join(' and ')}
     </Text>
   ) : null;
+};
 
 const App = () => {
   const [versions, setVersions] = useState(null);

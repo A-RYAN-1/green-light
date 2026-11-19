@@ -49,7 +49,9 @@ function stale(checkedAt) {
 
 /** Says where the evidence came from. */
 export function provenance(result) {
-  return (result.evidenceOrigins ?? []).includes('teamwork-graph') ? 'Evidence: Jira work items and Teamwork Graph. ' : '';
+  const label = { 'teamwork-graph': 'Teamwork Graph', 'dev-summary': "Jira's Development summary" };
+  const names = (result.evidenceOrigins ?? []).map((o) => label[o]).filter(Boolean);
+  return names.length ? `Evidence: Jira work items and ${names.join(' and ')}. ` : '';
 }
 
 function guarded(fn) {
