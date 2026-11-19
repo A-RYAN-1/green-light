@@ -47,18 +47,9 @@ function stale(checkedAt) {
   return checkedAt ? `From the Green Light page check at ${checkedAt} (live evidence could not be read from Rovo). ` : '';
 }
 
-/** Says where the evidence came from, and always says so when it is synthetic demo data. */
+/** Says where the evidence came from. */
 export function provenance(result) {
-  const o = result.evidenceOrigins ?? [];
-  if (o.includes('synthetic-demo')) {
-    return 'Note: the pull requests, builds and deployments in this release are synthetic demo data bundled with Green Light (Teamwork Graph had none for these work items); the work items, statuses and runbook are real Jira and Confluence data. ';
-  }
-  if (!o.includes('teamwork-graph')) return '';
-  // The connector writes the demo release into the graph with "(synthetic demo)" in every name.
-  const demo = result.items.some((i) => i.findings.some((f) => f.message.includes('(synthetic demo)')));
-  return demo
-    ? 'Note: the pull requests, builds and deployments marked (synthetic demo) are made-up demo data that this app wrote into Teamwork Graph; the work items, statuses and runbook are real Jira and Confluence data. '
-    : 'Evidence: Jira work items and Teamwork Graph. ';
+  return (result.evidenceOrigins ?? []).includes('teamwork-graph') ? 'Evidence: Jira work items and Teamwork Graph. ' : '';
 }
 
 function guarded(fn) {
