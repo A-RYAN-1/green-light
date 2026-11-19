@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { evaluateRelease } from "../src/engine/index.js";
-import { COMMENT_MARKER, CaptainError, blockerCommentAdf, releaseNotesStorage, blockerComment, blockersOf, pickVersion, releaseNotesDraft, verdictText } from "../src/captain/captain.js";
+import { COMMENT_MARKER, CaptainError, blockerCommentAdf, releaseNotesStorage, blockerComment, blockersOf, FIX_HINT, issueStatus, pickVersion, releaseNotesDraft, verdictText } from "../src/captain/captain.js";
 import type { ReleaseResult } from "../src/engine/index.js";
 
 const finding = (rule: any, severity: any, itemKey: string, message: string) => ({ rule, severity, itemKey, message, url: `https://x/${itemKey}` });
@@ -88,5 +88,19 @@ describe("write payloads", () => {
     expect(text).toContain(COMMENT_MARKER);
     expect(text).toContain("https://x/M-1");
     expect(adf.content[1].content).toHaveLength(b.reasons.length);
+  });
+});
+
+describe("issueStatus", () => {
+  it("returns the item verdict with a fix for each reason", () => {
+    const s = issueStatus(result, "M-1")!;
+    expect(s.verdict).toBe("red");
+    expect(s.versionName).toBe("Mobile 2.4.0");
+    expect(s.reasons[0]).toMatchObject({ rule: "done-pr-not-merged", url: "https://x/M-1", fix: FIX_HINT["done-pr-not-merged"] });
+  });
+  it("a green item has no reasons", () => expect(issueStatus(result, "M-3")!.reasons).toEqual([]));
+  it("an item outside the release is null", () => expect(issueStatus(result, "M-9")).toBeNull());
+  it("every rule has a non-empty fix", () => {
+    for (const v of Object.values(FIX_HINT)) expect(v.length).toBeGreaterThan(10);
   });
 });

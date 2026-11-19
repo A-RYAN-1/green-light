@@ -6,6 +6,14 @@ modules:
         function: resolver
       render: native
       title: Green Light
+  jira:issuePanel:
+    - key: green-light-issue-panel
+      resource: issue-panel
+      resolver:
+        function: resolver
+      render: native
+      title: Green Light
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
   macro:
     - key: green-light-release-card
       resource: macro
@@ -137,6 +145,8 @@ modules:
           required: false
           description: Full name of the Jira version exactly as in Jira, including any prefix, for example Mobile 2.4.0. Leave empty for the next unreleased version.
 resources:
+  - key: issue-panel
+    path: src/issuepanel/index.jsx
   - key: macro
     path: src/macro/index.jsx
   - key: main

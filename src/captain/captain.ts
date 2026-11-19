@@ -1,6 +1,6 @@
 // Release Captain: turns an engine result into the answers a Rovo agent gives.
 // Pure functions only; the Forge handlers load evidence and call these.
-import type { Finding, ItemResult, ReleaseResult, Verdict } from "../engine/index.js";
+import type { Finding, ItemResult, ReleaseResult, RuleId, Verdict } from "../engine/index.js";
 
 export interface VersionRef {
   id: string;
@@ -158,5 +158,42 @@ export function blockerCommentAdf(b: Blocker): object {
       { type: "paragraph", content: [{ type: "text", text: `${COMMENT_MARKER}:` }] },
       { type: "bulletList", content: items },
     ],
+  };
+}
+
+/** What to do next for each rule, so the issue panel says how to turn a reason green. */
+export const FIX_HINT: Record<RuleId, string> = {
+  "done-pr-not-merged": "Merge the linked pull request, or move the item back from Done.",
+  "done-no-code": "Link the pull request or commit that delivered it (put the issue key in the branch name or PR title).",
+  "merged-not-done": "The code is merged: move the item to Done.",
+  "build-failed": "Fix the failing build and re-run it.",
+  "build-running": "Wait for the build to finish.",
+  "not-deployed": "Deploy it to the pre-release environment.",
+  "deployment-failed": "Fix the failed deployment and deploy again.",
+  "owner-away": "Hand the item to someone who is available before the release date.",
+  "no-runbook": "Link a runbook page to the release or to this item.",
+  "evidence-unreadable": "Jira could not return the evidence; reload, or check the GitHub for Atlassian connection.",
+  "not-done": "Finish the item or move it to a later release.",
+  "empty-release": "Add work items to the release.",
+};
+
+export interface IssueStatus {
+  key: string;
+  versionName: string;
+  verdict: Verdict;
+  score: number;
+  reasons: { rule: RuleId; message: string; url: string; severity: Finding["severity"]; fix: string }[];
+}
+
+/** The verdict of one work item inside a release result, with a fix for each reason; null when the item is not in it. */
+export function issueStatus(result: ReleaseResult, key: string): IssueStatus | null {
+  const item = result.items.find((i) => i.key === key);
+  if (!item) return null;
+  return {
+    key: item.key,
+    versionName: result.name,
+    verdict: item.verdict,
+    score: result.score,
+    reasons: item.findings.map((f) => ({ rule: f.rule, message: f.message, url: f.url, severity: f.severity, fix: FIX_HINT[f.rule] })),
   };
 }
