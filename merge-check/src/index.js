@@ -1,6 +1,6 @@
 import { asApp, assumeTrustedRoute } from '@forge/api';
 import { evaluateRelease } from '../dist/engine/index.js';
-import { JiraEvidenceSource, DemoEvidenceReader } from '../dist/sources/index.js';
+import { RestEvidenceSource } from '../dist/sources/index.js';
 import { issueKeysIn, mergeDecision } from '../dist/bitbucket/merge-check.js';
 
 // Bitbucket custom merge check. Jira lives on another site, so it is read over REST with an API
@@ -24,11 +24,11 @@ async function resultFor(key) {
   const version = issue.fields.fixVersions?.[0];
   if (!version) return undefined;
   const project = issue.fields.project;
-  const source = new JiraEvidenceSource(jira, `https://${JIRA_SITE}`, new DemoEvidenceReader());
+  const source = new RestEvidenceSource(jira, `https://${JIRA_SITE}`);
   const release = await source.loadRelease({ versionId: version.id, projectKey: project.key, projectId: String(project.id) });
   const result = evaluateRelease(release);
   const item = result.items.find((i) => i.key === key);
-  return item && { ...item, synthetic: (result.evidenceOrigins ?? []).includes('synthetic-demo') };
+  return item;
 }
 
 export async function mergeCheck(event) {
@@ -51,6 +51,5 @@ export async function mergeCheck(event) {
   const d = mergeDecision(keys, results);
   console.log(`green-light merge check: PR ${pullrequest.id} keys ${keys.join(',') || '-'} verdict ${d.verdict} allowed ${d.allowed}`);
   const links = d.links.length ? ` Evidence: ${d.links.slice(0, 3).join(' ')}` : '';
-  const demo = results.some((r) => r.synthetic) ? ' Note: pull request, build and deployment evidence is synthetic demo data.' : '';
-  return { success: d.allowed, message: (d.message + links + demo).slice(0, 900) };
+  return { success: d.allowed, message: (d.message + links).slice(0, 900) };
 }

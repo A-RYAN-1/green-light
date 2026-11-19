@@ -1,10 +1,10 @@
 // The seam between where evidence comes from and the engine. Work items, statuses and linked
 // pages always come from Jira REST; pull requests, builds and deployments come from a
-// DevEvidenceReader: Jira's development panel (dev-status), Teamwork Graph, or the synthetic demo.
+// DevEvidenceReader: Jira's development panel (dev-status) or Teamwork Graph.
 import type { Build, Deployment, PullRequest, Release } from "../engine/index.js";
 
 /** Where an item's pull requests, builds and deployments came from. */
-export type EvidenceOrigin = "dev-status" | "teamwork-graph" | "synthetic-demo";
+export type EvidenceOrigin = "dev-status" | "teamwork-graph";
 
 export interface IssueRef {
   id: string;

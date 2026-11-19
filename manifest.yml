@@ -18,10 +18,6 @@ modules:
   function:
     - key: resolver
       handler: index.handler
-    - key: connection-change-fn
-      handler: index.onConnectionChange
-    - key: connector-sync-fn
-      handler: index.syncConnector
     - key: check-release-fn
       handler: index.checkRelease
     - key: list-blockers-fn
@@ -32,28 +28,6 @@ modules:
       handler: index.publishReleaseNotes
     - key: comment-blockers-fn
       handler: index.commentOnBlockers
-  graph:connector:
-    - key: green-light-connector
-      name: Green Light release evidence
-      icons:
-        light: https://green-light-evidence.vercel.app/connector-light.png
-        dark: https://green-light-evidence.vercel.app/connector-dark.png
-      objectTypes:
-        - atlassian:build
-        - atlassian:deployment
-        - atlassian:pull-request
-        - atlassian:repository
-      datasource:
-        onConnectionChange:
-          function: connection-change-fn
-      capabilities:
-        replicatesPermissions: false
-        syncFidelity: upsert
-        supportsIncrementalSync: false
-  scheduledTrigger:
-    - key: connector-sync
-      function: connector-sync-fn
-      interval: hour
   rovo:agent:
     - key: release-captain
       name: Release Captain
@@ -182,14 +156,8 @@ permissions:
     - write:page:confluence
     - read:space:confluence
     - storage:app
-    - write:build-info:jira
-    - write:deployment-info:jira
-    - write:dev-info:jira
     - read:graph:issue:jira
     - read:graph:pull-request:external
     - read:graph:build:external
     - read:graph:deployment:external
     - read:graph:commit:external
-    - write:object:jira
-    - read:object:jira
-    - delete:object:jira

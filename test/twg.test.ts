@@ -1,16 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { DEMO_ITEMS } from "../src/demo/fixture.js";
 import { evaluateRelease } from "../src/engine/index.js";
 import {
-  ChainReader,
-  DemoEvidenceReader,
   DEV_ARTIFACTS_OPERATION,
   SourceError,
   TwgEvidenceSource,
   TwgReader,
   jiraIssueAri,
   mapTwgNodes,
-  type DevEvidenceReader,
   type GraphApi,
   type IssueRef,
   type JiraApi,
@@ -89,20 +85,6 @@ describe("TwgReader", () => {
   });
 });
 
-describe("DemoEvidenceReader", () => {
-  const demo = new DemoEvidenceReader();
-
-  it("answers only for items with the demo label and a known seed label", async () => {
-    expect(await demo.read(ref("REAL-1"))).toBeNull();
-    expect(await demo.read(ref("REAL-2", ["gl-seed-b"]))).toBeNull();
-    expect(await demo.read(ref("MOBL-99", ["green-light-demo", "gl-seed-z"]))).toBeNull();
-    const b = await demo.read(ref("MOBL-59", ["green-light-demo", "gl-seed-b"]));
-    expect(b?.pullRequests).toEqual([
-      { id: "pr-MOBL-59", title: "Use the new biometric prompt API", url: "https://green-light-evidence.vercel.app/#pr-mobl-59", state: "open" },
-    ]);
-  });
-});
-
 describe("TwgReader retry", () => {
   it("retries a transient not-permitted error and then returns the evidence", async () => {
     let n = 0;
@@ -124,80 +106,29 @@ describe("TwgReader retry", () => {
   });
 });
 
-describe("ChainReader", () => {
-  const fixed = (origin: DevEvidenceReader["origin"], out: unknown): DevEvidenceReader => ({
-    origin,
-    read: async () => {
-      if (out instanceof Error) throw out;
-      return out as never;
-    },
-  });
-  const some = { pullRequests: [{ id: "p", title: "t", url: "u", state: "merged" as const }], builds: [], deployments: [] };
-  const none = { pullRequests: [], builds: [], deployments: [] };
-
-  it("keeps the first reader with evidence and tags its origin", async () => {
-    const r = await new ChainReader([fixed("teamwork-graph", none), fixed("synthetic-demo", some)]).read(ref("A-1"));
-    expect(r?.origin).toBe("synthetic-demo");
-  });
-
-  it("prefers the graph when it has evidence", async () => {
-    const r = await new ChainReader([fixed("teamwork-graph", some), fixed("synthetic-demo", some)]).read(ref("A-1"));
-    expect(r?.origin).toBe("teamwork-graph");
-  });
-
-  it("returns empty evidence from the first reader when nobody has any", async () => {
-    const r = await new ChainReader([fixed("teamwork-graph", none), fixed("synthetic-demo", null)]).read(ref("A-1"));
-    expect(r).toEqual({ ...none, origin: "teamwork-graph" });
-  });
-
-  it("uses the demo reader's empty answer for a seeded item after a graph failure", async () => {
-    const r = await new ChainReader([fixed("teamwork-graph", new Error("User is not permitted to query this organization")), fixed("synthetic-demo", none)]).read(ref("A-5"));
-    expect(r).toEqual({ ...none, origin: "teamwork-graph" });
-  });
-
-  it("skips a failed reader only when a later one answers, and logs it", async () => {
-    const logs: string[] = [];
-    const ok = await new ChainReader([fixed("teamwork-graph", new Error("401")), fixed("synthetic-demo", some)], (m) => logs.push(m)).read(ref("A-1"));
-    expect(ok?.origin).toBe("synthetic-demo");
-    expect(logs[0]).toMatch(/teamwork-graph failed for A-1: 401/);
-    await expect(new ChainReader([fixed("teamwork-graph", new Error("401")), fixed("synthetic-demo", null)]).read(ref("A-1"))).rejects.toThrow("401");
-  });
-});
-
-describe("TwgEvidenceSource on the seeded demo release", () => {
-  const keys = DEMO_ITEMS.map((_, i) => `MOBL-${58 + i}`);
-  const status = (s: string) => (s === "Done" ? "done" : s === "In Progress" ? "indeterminate" : "new");
+describe("TwgEvidenceSource", () => {
   const api: JiraApi = {
     async getJson<T>(path: string): Promise<T> {
       if (path === "/rest/api/3/version/10100") return { id: "10100", name: "Mobile 2.4.0", projectId: 10, releaseDate: "2026-12-04" } as T;
       if (path === "/rest/api/3/search/jql")
-        return {
-          issues: DEMO_ITEMS.map((it, i) => ({
-            id: String(66400 + i),
-            key: keys[i],
-            fields: { summary: it.summary, labels: ["green-light-demo", `gl-seed-${it.id}`], status: { statusCategory: { key: status(it.status) } }, assignee: null },
-          })),
-        } as T;
-      if (path === "/rest/api/3/issue/MOBL-58/remotelink") return [{ object: { url: `${SITE}/wiki/spaces/ITO/pages/1`, title: "Mobile 2.4.0 rollback runbook" } }] as T;
+        return { issues: [{ id: "1", key: "MOBL-58", fields: { summary: "Offline cart sync", labels: [], status: { statusCategory: { key: "done" } }, assignee: null } }] } as T;
       if (path.endsWith("/remotelink")) return [] as T;
       throw new Error(`unexpected ${path}`);
     },
   };
+  const load = (graph: GraphApi) => new TwgEvidenceSource(api, graph, SITE, CLOUD).loadRelease({ versionId: "10100", projectKey: "MOBL", projectId: "10" });
 
-  it("falls back to labelled synthetic evidence when the graph is empty, and gives the expected verdict", async () => {
-    const source = new TwgEvidenceSource(api, graphOf({}), SITE, CLOUD);
-    const release = await source.loadRelease({ versionId: "10100", projectKey: "MOBL", projectId: "10" });
-    const result = evaluateRelease(release);
-    expect(result.evidenceOrigins).toContain("synthetic-demo");
+  it("reads evidence from the graph only: an empty graph gives an item with no pull request", async () => {
+    const result = evaluateRelease(await load(graphOf({})));
+    expect(result.evidenceOrigins).toEqual(["teamwork-graph"]);
     expect(result.verdict).toBe("red");
-    expect(result.score).toBe(28);
-    expect(result.counts).toEqual({ red: 3, amber: 2, green: 2 });
   });
 
-  it("never serves demo data when the fallback is off", async () => {
-    const source = new TwgEvidenceSource(api, graphOf({}), SITE, CLOUD, { demoFallback: false });
-    const result = evaluateRelease(await source.loadRelease({ versionId: "10100", projectKey: "MOBL", projectId: "10" }));
-    expect(result.evidenceOrigins).toEqual(["teamwork-graph"]);
+  it("marks an item unreadable when the graph fails, never as having no evidence", async () => {
+    const graph: GraphApi = { query: async () => ({ errors: [{ message: "scope missing" }] }) };
+    const result = evaluateRelease(await load(graph));
+    expect(result.evidenceOrigins).not.toContain("teamwork-graph");
+    expect(result.verdict).not.toBe("green");
   });
 
   it("refuses a non-numeric version id", async () => {
@@ -215,13 +146,5 @@ describe("describeErrors", () => {
     await expect(new TwgReader(graph, CLOUD).read(ref("MOBL-58"))).rejects.toThrow(
       "Teamwork Graph lists 3 development artifacts on MOBL-58 but could not return them",
     );
-  });
-});
-
-describe("mapTwgNodes seeded twin", () => {
-  it("keeps only the labelled pull request when the same one is also listed unlabelled", () => {
-    const pr = (id: string, title: string) => ({ __typename: "ExternalPullRequest", id, title, url: `https://x/${id}`, status: "OPEN" }) as never;
-    const r = mapTwgNodes([pr("1", "Do it"), pr("2", "Do it (synthetic demo)"), pr("3", "Other")]);
-    expect(r.pullRequests.map((p) => p.title)).toEqual(["Do it (synthetic demo)", "Other"]);
   });
 });
