@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest";
 import { evaluateRelease } from "../src/engine/index.js";
 import {
   DEV_ARTIFACTS_OPERATION,
+  GraphThenDevStatus,
   SourceError,
   TwgEvidenceSource,
   TwgReader,
   jiraIssueAri,
   mapTwgNodes,
+  type DevEvidenceReader,
   type GraphApi,
   type IssueRef,
   type JiraApi,
@@ -103,6 +105,33 @@ describe("TwgReader retry", () => {
   it("gives up after six not-permitted answers", async () => {
     const graph: GraphApi = { query: async () => ({ errors: [{ message: "User is not permitted to query this organization" }] }) };
     await expect(new TwgReader(graph, CLOUD, undefined, async () => {}).read(ref("A-1"))).rejects.toThrow(/not permitted/);
+  });
+});
+
+describe("GraphThenDevStatus", () => {
+  const reader = (origin: DevEvidenceReader["origin"], out: unknown): DevEvidenceReader => ({
+    origin,
+    read: async () => {
+      if (out instanceof Error) throw out;
+      return out as never;
+    },
+  });
+  const some = { pullRequests: [{ id: "p", title: "t", url: "u", state: "merged" as const }], builds: [], deployments: [] };
+
+  it("uses the graph when it answers", async () => {
+    const r = await new GraphThenDevStatus(reader("teamwork-graph", some), reader("dev-status", new Error("not called"))).read(ref("A-1"));
+    expect(r.origin).toBe("teamwork-graph");
+  });
+
+  it("falls back to the development panel when the graph fails, and logs it", async () => {
+    const logs: string[] = [];
+    const r = await new GraphThenDevStatus(reader("teamwork-graph", new Error("null nodes")), reader("dev-status", some), (m) => logs.push(m)).read(ref("A-1"));
+    expect(r.origin).toBe("dev-status");
+    expect(logs[0]).toMatch(/graph failed for A-1, reading the Development summary: null nodes/);
+  });
+
+  it("raises the graph error when both fail", async () => {
+    await expect(new GraphThenDevStatus(reader("teamwork-graph", new Error("null nodes")), reader("dev-status", new Error("403"))).read(ref("A-1"))).rejects.toThrow("null nodes");
   });
 });
 
