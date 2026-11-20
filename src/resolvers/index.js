@@ -4,6 +4,7 @@ import { evaluateRelease } from '../../dist/engine/index.js';
 import { TwgEvidenceSource, SourceError } from '../../dist/sources/index.js';
 import { load, provenance } from '../actions/index.js';
 import { blockersOf, CaptainError, issueStatus } from '../../dist/captain/captain.js';
+import { appendSnapshot, changeSince, snapshotOf, trendOf } from '../../dist/history/history.js';
 import { forgeJiraApi, forgeGraphApi, cloudIdOf } from '../../dist/sources/forge-api.js';
 
 // @forge/resolver is CommonJS; under ESM its default import is the module object, so unwrap it.
@@ -63,8 +64,31 @@ resolver.define('getReleaseResult', async ({ payload, context }) => {
     } catch (e) {
       console.error(`green-light: could not cache the verdict: ${e instanceof Error ? e.message : String(e)}`);
     }
+    // GL-13: history per release, newest last. The change is read against the previous check before this one is stored.
+    const historyKey = `release-history:${project.key}:${release.id}`;
+    let history = [];
+    let change = null;
+    try {
+      const stored = await kvs.get(historyKey);
+      const before = Array.isArray(stored) ? stored : [];
+      const snap = snapshotOf(result, checkedAt);
+      change = changeSince(before[before.length - 1], snap);
+      history = appendSnapshot(before, snap);
+      await kvs.set(historyKey, history);
+    } catch (e) {
+      console.error(`green-light: could not keep the history: ${e instanceof Error ? e.message : String(e)}`);
+    }
     console.log(`green-light: ${project.key} ${release.name} verdict ${result.verdict} score ${result.score} evidence ${(result.evidenceOrigins ?? []).join(',')}`);
-    return { ok: true, releaseUrl: release.url, releaseDate: release.releaseDate ?? null, checkedAt, result };
+    return {
+      ok: true,
+      releaseUrl: release.url,
+      releaseDate: release.releaseDate ?? null,
+      checkedAt,
+      result,
+      history: history.map((h) => ({ checkedAt: h.checkedAt, verdict: h.verdict, score: h.score })),
+      change,
+      trend: trendOf(history),
+    };
   } catch (e) {
     if (e instanceof SourceError) return { ok: false, error: e.message, itemKey: e.itemKey ?? null };
     throw e;
