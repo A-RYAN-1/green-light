@@ -80,6 +80,10 @@ Screenshots of the Rovo answer and of the written comment and page on the real-d
 
 ![Green Light panel on MOBL-61](docs/images/issue-panel-dark.png)
 
+**Verdict history** (GL-13, PR #44, 2026-11-21). Every check of a release is kept in app storage (the newest 20 per release; a check that finds the same state only refreshes the time of the last one). The release page shows a History card with the score trend, what changed since the previous check per work item (turned red or green, reasons that appeared or cleared, items that joined or left) and the recent checks. Checked live on Mobile 2.4.0 over six checks: after the staging deployment and the pull request link were recorded, the card showed "score +29, verdict red to amber", MOBL-59 amber to green and MOBL-61 red to green, and the trend read "Score is rising".
+
+![Green Light history card on Mobile 2.4.0](docs/images/history-dark.png)
+
 In Jira's new issue view a Forge panel stays hidden until it is switched on once per user: open the apps icon under the issue title (the circle with a dot) and choose Green Light.
 
 **Release Captain writes** (GL-11, PR #29, #30). Two more Rovo actions, `publish-release-notes` (creates a Confluence page, scopes `write:page:confluence` and `read:space:confluence`) and `comment-on-blockers` (one Jira comment per red item, scope `write:jira-work`). Reads accept a version name with its prefix dropped when exactly one version ends with it; writes require the exact name and list the versions otherwise.
@@ -246,6 +250,7 @@ Roadmap:
 - [x] GL-8 Bitbucket merge check: pull request MOBL-59 shows "Did not pass" with the reasons and evidence link (checked 2026-11-16, workspace green-light-lab)
 - [x] GL-11 Release Captain writes release notes to Confluence and comments on red items (PR #29, #30; checked 2026-11-18)
 - [x] GL-12 Jira issue panel with the verdict and a fix for each reason (PR #42; checked 2026-11-20)
+- [x] GL-13 verdict history with trend and what changed since the last check (PR #44; checked 2026-11-21)
 - [ ] Fresh screenshots of the Rovo answer, the written comment and the Confluence page on real data
 
 ## Credits
