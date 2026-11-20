@@ -197,3 +197,17 @@ export function issueStatus(result: ReleaseResult, key: string): IssueStatus | n
     reasons: item.findings.map((f) => ({ rule: f.rule, message: f.message, url: f.url, severity: f.severity, fix: FIX_HINT[f.rule] })),
   };
 }
+
+export interface TransitionCheck {
+  result: boolean;
+  errorMessage?: string;
+}
+
+/** GL-14: the workflow validator. A red item cannot move to Done; amber and green pass. No evidence (null) never blocks. */
+export function validateTransition(status: IssueStatus | null): TransitionCheck {
+  if (!status) return { result: true };
+  const red = status.reasons.filter((r) => r.severity === "red");
+  if (red.length === 0) return { result: true };
+  const lines = red.map((r) => `${r.message}. ${r.fix}`);
+  return { result: false, errorMessage: `Green Light: ${status.key} is red in ${status.versionName}. ${lines.join(" ")}` };
+}
