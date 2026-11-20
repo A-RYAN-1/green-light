@@ -76,6 +76,12 @@ Screenshots of the Rovo answer and of the written comment and page on the real-d
 
 **Real data only** (PR #35, 2026-11-19). The synthetic fixture, the demo evidence reader, the Teamwork Graph connector with its hourly sync, the seed web trigger and the public evidence page were removed. Evidence comes from GitHub through the free GitHub for Atlassian app: real pull requests (#32, #36 to #39), the repository's CI runs, and deployments recorded by the manually run `deploy` workflow (`.github/workflows/deploy.yml`, PR #34).
 
+**Jira issue panel** (GL-12, PR #42, 2026-11-20). A panel on every work item in a release that shows whether the item blocks its release, the release name and score, each reason with its link, and a "To fix" line for the first finding. It runs the same engine as the page. Checked live on MOBL-61: Blocks the release, Mobile 2.4.0, score 28, "latest deployment to staging failed", "Fix the failed deployment and deploy again."
+
+![Green Light panel on MOBL-61](docs/images/issue-panel-dark.png)
+
+In Jira's new issue view a Forge panel stays hidden until it is switched on once per user: open the apps icon under the issue title (the circle with a dot) and choose Green Light.
+
 **Release Captain writes** (GL-11, PR #29, #30). Two more Rovo actions, `publish-release-notes` (creates a Confluence page, scopes `write:page:confluence` and `read:space:confluence`) and `comment-on-blockers` (one Jira comment per red item, scope `write:jira-work`). Reads accept a version name with its prefix dropped when exactly one version ends with it; writes require the exact name and list the versions otherwise.
 
 **MCP tools** (GL-6, PR #8). The same three actions exposed through Forge's `rovo:mcp` module (Preview), running with the calling user's Jira permissions. See [docs/mcp.md](docs/mcp.md).
@@ -239,6 +245,7 @@ Roadmap:
 - [x] Real data only: synthetic fixture, connector and evidence page removed (PR #35); Development summary fallback (PR #40)
 - [x] GL-8 Bitbucket merge check: pull request MOBL-59 shows "Did not pass" with the reasons and evidence link (checked 2026-11-16, workspace green-light-lab)
 - [x] GL-11 Release Captain writes release notes to Confluence and comments on red items (PR #29, #30; checked 2026-11-18)
+- [x] GL-12 Jira issue panel with the verdict and a fix for each reason (PR #42; checked 2026-11-20)
 - [ ] Fresh screenshots of the Rovo answer, the written comment and the Confluence page on real data
 
 ## Credits
