@@ -170,28 +170,75 @@ const ItemsTable = ({ items }) => {
   return <DynamicTable caption="Work items, red first" head={head} rows={rows} rowsPerPage={25} />;
 };
 
-// Where the pull requests, builds and deployments came from. Synthetic demo data is always called out.
-const EvidenceNote = ({ origins, hasDemoLabel }) => {
-  if (origins.includes('synthetic-demo')) {
-    return (
-      <SectionMessage appearance="information" title="Synthetic demo evidence">
-        <Text>
-          The pull requests, builds and deployments in this release are made-up demo data bundled with Green Light, because
-          Teamwork Graph has none for these work items. The work items, their statuses and the runbook are real Jira and
-          Confluence data.
-        </Text>
-      </SectionMessage>
-    );
-  }
-  if (origins.includes('teamwork-graph')) {
-    return (
-      <Text size="small" color="color.text.subtlest">
-        Evidence: Jira work items and Teamwork Graph
-        {hasDemoLabel ? '. Items marked (synthetic demo) are made-up demo data written into the graph by the connector of this app.' : ''}
-      </Text>
-    );
-  }
-  return null;
+// Where the pull requests, builds and deployments came from.
+const ORIGIN_LABEL = { 'teamwork-graph': 'Teamwork Graph', 'dev-summary': "Jira's Development summary" };
+const EvidenceNote = ({ origins }) => {
+  const labels = origins.map((o) => ORIGIN_LABEL[o]).filter(Boolean);
+  return labels.length ? (
+    <Text size="small" color="color.text.subtlest">
+      Evidence: Jira work items and {labels.join(' and ')}
+    </Text>
+  ) : null;
+};
+
+const TREND_TEXT = { up: 'Score is rising', down: 'Score is falling', flat: 'Score is steady' };
+const ruleName = (r) => RULE_LABEL[r] ?? r;
+
+function changeLine(c) {
+  const rules = (list) => list.map(ruleName).join(', ');
+  if (c.kind === 'added') return `joined the release as ${c.to}${c.appeared.length ? ` (${rules(c.appeared)})` : ''}`;
+  if (c.kind === 'removed') return 'left the release';
+  const move = c.from !== c.to ? `${c.from} to ${c.to}` : `still ${c.to}`;
+  const bits = [];
+  if (c.appeared.length) bits.push(`new: ${rules(c.appeared)}`);
+  if (c.cleared.length) bits.push(`cleared: ${rules(c.cleared)}`);
+  return `${move}${bits.length ? ` (${bits.join('; ')})` : ''}`;
+}
+
+const History = ({ history, change, trend }) => {
+  if (!history || history.length === 0) return null;
+  const shown = [...history].reverse().slice(0, 8);
+  return (
+    <Box xcss={card}>
+      <Stack space="space.150">
+        <Inline space="space.150" alignBlock="center" shouldWrap>
+          <Heading as="h3">History</Heading>
+          <Lozenge appearance={trend === 'down' ? 'removed' : trend === 'up' ? 'success' : 'default'}>{TREND_TEXT[trend]}</Lozenge>
+          <Text size="small" color="color.text.subtlest">
+            {history.length} {history.length === 1 ? 'check' : 'checks'} kept
+          </Text>
+        </Inline>
+        {change ? (
+          <Stack space="space.075">
+            <Text>
+              Since {new Date(change.since).toLocaleString()}: score {change.scoreDelta > 0 ? '+' : ''}
+              {change.scoreDelta}
+              {change.verdictFrom !== change.verdictTo ? `, verdict ${change.verdictFrom} to ${change.verdictTo}` : ''}
+            </Text>
+            {change.items.length === 0 ? (
+              <Text color="color.text.subtle">No work item changed.</Text>
+            ) : (
+              change.items.map((c) => (
+                <Inline key={c.key} space="space.100" alignBlock="center" shouldWrap>
+                  <Lozenge appearance={c.kind === 'worse' ? 'removed' : c.kind === 'better' ? 'success' : 'default'}>{c.key}</Lozenge>
+                  <Text>{changeLine(c)}</Text>
+                </Inline>
+              ))
+            )}
+          </Stack>
+        ) : (
+          <Text color="color.text.subtle">First check of this release. The next one will show what changed.</Text>
+        )}
+        <Stack space="space.050">
+          {shown.map((h) => (
+            <Text key={h.checkedAt} size="small" color="color.text.subtle">
+              {new Date(h.checkedAt).toLocaleString()} · {VERDICT[h.verdict].label} · score {h.score}
+            </Text>
+          ))}
+        </Stack>
+      </Stack>
+    </Box>
+  );
 };
 
 const App = () => {
@@ -288,11 +335,9 @@ const App = () => {
       {data && !loading ? (
         <Stack space="space.250">
           <Summary data={data} />
-          <EvidenceNote
-            origins={data.result.evidenceOrigins ?? []}
-            hasDemoLabel={data.result.items.some((i) => i.findings.some((f) => f.message.includes('(synthetic demo)')))}
-          />
+          <EvidenceNote origins={data.result.evidenceOrigins ?? []} />
           <ReleaseFindings findings={data.result.releaseFindings} />
+          <History history={data.history} change={data.change} trend={data.trend} />
           <ItemsTable items={data.result.items} />
         </Stack>
       ) : null}

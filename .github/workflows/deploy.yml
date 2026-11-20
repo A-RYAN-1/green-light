@@ -1,0 +1,39 @@
+# Records a deployment of a branch to a named environment. GitHub for Atlassian reads the deployment
+# and shows it on the Jira work items named in the branch and its commits. The job ships nothing:
+# green-light is a Forge app, so the environment is where the change was verified, not a server.
+name: deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Environment to record
+        type: choice
+        options: [development, testing, staging, production]
+        default: testing
+      fail:
+        description: Mark the deployment failed
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  deployments: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Fail on request
+        if: ${{ inputs.fail }}
+        run: |
+          echo "Deployment to ${{ inputs.environment }} failed on request"
+          exit 1

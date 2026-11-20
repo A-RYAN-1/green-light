@@ -3,7 +3,8 @@ import { kvs } from '@forge/kvs';
 import { evaluateRelease } from '../../dist/engine/index.js';
 import { TwgEvidenceSource, SourceError } from '../../dist/sources/index.js';
 import { load, provenance } from '../actions/index.js';
-import { blockersOf, CaptainError } from '../../dist/captain/captain.js';
+import { blockersOf, CaptainError, issueStatus } from '../../dist/captain/captain.js';
+import { appendSnapshot, changeSince, snapshotOf, trendOf } from '../../dist/history/history.js';
 import { forgeJiraApi, forgeGraphApi, cloudIdOf } from '../../dist/sources/forge-api.js';
 
 // @forge/resolver is CommonJS; under ESM its default import is the module object, so unwrap it.
@@ -63,8 +64,31 @@ resolver.define('getReleaseResult', async ({ payload, context }) => {
     } catch (e) {
       console.error(`green-light: could not cache the verdict: ${e instanceof Error ? e.message : String(e)}`);
     }
+    // GL-13: history per release, newest last. The change is read against the previous check before this one is stored.
+    const historyKey = `release-history:${project.key}:${release.id}`;
+    let history = [];
+    let change = null;
+    try {
+      const stored = await kvs.get(historyKey);
+      const before = Array.isArray(stored) ? stored : [];
+      const snap = snapshotOf(result, checkedAt);
+      change = changeSince(before[before.length - 1], snap);
+      history = appendSnapshot(before, snap);
+      await kvs.set(historyKey, history);
+    } catch (e) {
+      console.error(`green-light: could not keep the history: ${e instanceof Error ? e.message : String(e)}`);
+    }
     console.log(`green-light: ${project.key} ${release.name} verdict ${result.verdict} score ${result.score} evidence ${(result.evidenceOrigins ?? []).join(',')}`);
-    return { ok: true, releaseUrl: release.url, releaseDate: release.releaseDate ?? null, checkedAt, result };
+    return {
+      ok: true,
+      releaseUrl: release.url,
+      releaseDate: release.releaseDate ?? null,
+      checkedAt,
+      result,
+      history: history.map((h) => ({ checkedAt: h.checkedAt, verdict: h.verdict, score: h.score })),
+      change,
+      trend: trendOf(history),
+    };
   } catch (e) {
     if (e instanceof SourceError) return { ok: false, error: e.message, itemKey: e.itemKey ?? null };
     throw e;
@@ -90,6 +114,32 @@ resolver.define('getMacroStatus', async ({ payload, context }) => {
     };
   } catch (e) {
     if (e instanceof CaptainError || e instanceof SourceError) return { ok: false, error: e.message };
+    throw e;
+  }
+});
+
+/** GL-12: the issue panel. The issue and project come from where the panel is open; the release is the issue's fix version. */
+resolver.define('getIssueStatus', async ({ context }) => {
+  const issueKey = context?.extension?.issue?.key;
+  const project = context?.extension?.project;
+  if (!issueKey || !project?.key || project.id === undefined) return { ok: false, error: 'Green Light runs on a Jira work item' };
+  const api = forgeJiraApi();
+  try {
+    const issue = await api.getJson(`/rest/api/3/issue/${encodeURIComponent(issueKey)}?fields=fixVersions`);
+    const versions = (issue?.fields?.fixVersions ?? []).filter((v) => !v.archived);
+    // The release this item blocks is the soonest unreleased fix version; a released one only if none is open.
+    const open = versions.filter((v) => !v.released).sort((a, b) => (a.releaseDate ?? '9999').localeCompare(b.releaseDate ?? '9999') || a.name.localeCompare(b.name));
+    const version = open[0] ?? versions[0];
+    if (!version) return { ok: true, release: null };
+    const cloudId = cloudIdOf(context);
+    if (!cloudId) return { ok: false, error: 'Forge did not pass the site cloud id; reload the page.' };
+    const source = new TwgEvidenceSource(api, forgeGraphApi(), await siteUrl(api, context), cloudId, { log: console.error });
+    const release = await source.loadRelease({ versionId: String(version.id), projectKey: String(project.key), projectId: String(project.id) });
+    const status = issueStatus(evaluateRelease(release), issueKey);
+    if (!status) return { ok: true, release: version.name, notInRelease: true };
+    return { ok: true, release: version.name, releaseUrl: release.url, status };
+  } catch (e) {
+    if (e instanceof SourceError) return { ok: false, error: e.message };
     throw e;
   }
 });
