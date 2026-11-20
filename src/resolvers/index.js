@@ -3,7 +3,7 @@ import { kvs } from '@forge/kvs';
 import { evaluateRelease } from '../../dist/engine/index.js';
 import { TwgEvidenceSource, SourceError } from '../../dist/sources/index.js';
 import { load, provenance } from '../actions/index.js';
-import { blockersOf, CaptainError } from '../../dist/captain/captain.js';
+import { blockersOf, CaptainError, issueStatus } from '../../dist/captain/captain.js';
 import { forgeJiraApi, forgeGraphApi, cloudIdOf } from '../../dist/sources/forge-api.js';
 
 // @forge/resolver is CommonJS; under ESM its default import is the module object, so unwrap it.
@@ -90,6 +90,32 @@ resolver.define('getMacroStatus', async ({ payload, context }) => {
     };
   } catch (e) {
     if (e instanceof CaptainError || e instanceof SourceError) return { ok: false, error: e.message };
+    throw e;
+  }
+});
+
+/** GL-12: the issue panel. The issue and project come from where the panel is open; the release is the issue's fix version. */
+resolver.define('getIssueStatus', async ({ context }) => {
+  const issueKey = context?.extension?.issue?.key;
+  const project = context?.extension?.project;
+  if (!issueKey || !project?.key || project.id === undefined) return { ok: false, error: 'Green Light runs on a Jira work item' };
+  const api = forgeJiraApi();
+  try {
+    const issue = await api.getJson(`/rest/api/3/issue/${encodeURIComponent(issueKey)}?fields=fixVersions`);
+    const versions = (issue?.fields?.fixVersions ?? []).filter((v) => !v.archived);
+    // The release this item blocks is the soonest unreleased fix version; a released one only if none is open.
+    const open = versions.filter((v) => !v.released).sort((a, b) => (a.releaseDate ?? '9999').localeCompare(b.releaseDate ?? '9999') || a.name.localeCompare(b.name));
+    const version = open[0] ?? versions[0];
+    if (!version) return { ok: true, release: null };
+    const cloudId = cloudIdOf(context);
+    if (!cloudId) return { ok: false, error: 'Forge did not pass the site cloud id; reload the page.' };
+    const source = new TwgEvidenceSource(api, forgeGraphApi(), await siteUrl(api, context), cloudId, { log: console.error });
+    const release = await source.loadRelease({ versionId: String(version.id), projectKey: String(project.key), projectId: String(project.id) });
+    const status = issueStatus(evaluateRelease(release), issueKey);
+    if (!status) return { ok: true, release: version.name, notInRelease: true };
+    return { ok: true, release: version.name, releaseUrl: release.url, status };
+  } catch (e) {
+    if (e instanceof SourceError) return { ok: false, error: e.message };
     throw e;
   }
 });
