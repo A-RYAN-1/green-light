@@ -14,6 +14,11 @@ modules:
       render: native
       title: Green Light
       icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  jira:workflowValidator:
+    - key: green-light-done-validator
+      name: Green Light release check
+      description: Blocks the transition while the work item is red in its release (failed build or deployment, or Done with unmerged code), and says how to fix each reason.
+      function: validate-done-fn
   macro:
     - key: green-light-release-card
       resource: macro
@@ -26,6 +31,8 @@ modules:
   function:
     - key: resolver
       handler: index.handler
+    - key: validate-done-fn
+      handler: index.validateDone
     - key: check-release-fn
       handler: index.checkRelease
     - key: list-blockers-fn

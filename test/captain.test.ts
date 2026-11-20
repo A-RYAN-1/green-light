@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { evaluateRelease } from "../src/engine/index.js";
-import { COMMENT_MARKER, CaptainError, blockerCommentAdf, releaseNotesStorage, blockerComment, blockersOf, FIX_HINT, issueStatus, pickVersion, releaseNotesDraft, verdictText } from "../src/captain/captain.js";
+import { COMMENT_MARKER, CaptainError, blockerCommentAdf, releaseNotesStorage, blockerComment, blockersOf, FIX_HINT, issueStatus, pickVersion, validateTransition, releaseNotesDraft, verdictText } from "../src/captain/captain.js";
 import type { ReleaseResult } from "../src/engine/index.js";
 
 const finding = (rule: any, severity: any, itemKey: string, message: string) => ({ rule, severity, itemKey, message, url: `https://x/${itemKey}` });
@@ -102,5 +102,23 @@ describe("issueStatus", () => {
   it("an item outside the release is null", () => expect(issueStatus(result, "M-9")).toBeNull());
   it("every rule has a non-empty fix", () => {
     for (const v of Object.values(FIX_HINT)) expect(v.length).toBeGreaterThan(10);
+  });
+});
+
+describe("validateTransition", () => {
+  it("blocks a red item and says how to fix each red reason", () => {
+    const c = validateTransition(issueStatus(result, "M-1"));
+    expect(c.result).toBe(false);
+    expect(c.errorMessage).toContain("M-1 is red in Mobile 2.4.0");
+    expect(c.errorMessage).toContain("PR open");
+    expect(c.errorMessage).toContain(FIX_HINT["done-pr-not-merged"]);
+  });
+  it("lets amber and green items through", () => {
+    expect(validateTransition(issueStatus(result, "M-2")).result).toBe(true);
+    expect(validateTransition(issueStatus(result, "M-3")).result).toBe(true);
+  });
+  it("never blocks when there is no evidence for the item", () => {
+    expect(validateTransition(null).result).toBe(true);
+    expect(validateTransition(issueStatus(result, "M-9")).result).toBe(true);
   });
 });
