@@ -2,7 +2,7 @@ import { kvs } from '@forge/kvs';
 import { evaluateRelease } from '../../dist/engine/index.js';
 import { TwgEvidenceSource } from '../../dist/sources/index.js';
 import { forgeJiraApi, forgeGraphApi, cloudIdOf } from '../../dist/sources/forge-api.js';
-import { issueStatus, validateTransition } from '../../dist/captain/captain.js';
+import { asIfDone, issueStatus, validateTransition } from '../../dist/captain/captain.js';
 
 /** The release an item blocks: its soonest unreleased fix version, else a released one. */
 export function pickFixVersion(fixVersions) {
@@ -32,14 +32,16 @@ export async function validateDone(payload, context) {
       const info = await api.getJson('/rest/api/3/serverInfo');
       const source = new TwgEvidenceSource(api, forgeGraphApi(), String(info.baseUrl).replace(/\/$/, ''), cloudId, { log: console.error });
       const release = await source.loadRelease({ versionId: String(version.id), projectKey: String(issue.fields.project.key), projectId: String(issue.fields.project.id) });
-      result = evaluateRelease(release);
+      result = evaluateRelease(asIfDone(release, issueKey));
     } catch (e) {
       console.error(`green-light: validator live evidence failed (${e instanceof Error ? e.message : String(e)}); using the last page check`);
       const cached = await kvs.get(`release-result:${projectKey}:${version.id}`);
       result = cached?.result;
     }
     if (!result) return { result: true };
-    return validateTransition(issueStatus(result, issueKey));
+    const check = validateTransition(issueStatus(result, issueKey));
+    console.error(`green-light: validator ${issueKey} ${check.result ? 'allowed' : 'blocked'} in ${version.name}`);
+    return check;
   } catch (e) {
     console.error(`green-light: validator error, allowing the transition: ${e instanceof Error ? e.message : String(e)}`);
     return { result: true };
