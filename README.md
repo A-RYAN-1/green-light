@@ -4,7 +4,7 @@ A Forge app for Jira that answers one question before a release: **is it safe to
 
 For a Jira version it checks every work item against its pull requests, builds, deployments and the linked rollback runbook, and marks the release green, amber or red with the exact missing proof and a link to the evidence. A Rovo agent (Release Captain) answers the same question in chat, and the same three actions are exposed as MCP tools.
 
-<sub>Last updated: 2026-11-19 &middot; Private, in development for Atlassian Codegeist 2026 &middot; the Jira page, Rovo agent and MCP tools are live on a Forge demo site and read real GitHub evidence only: no synthetic data, no connector</sub>
+<sub>Last updated: 2026-11-21 &middot; Private, in development for Atlassian Codegeist 2026 &middot; the Jira page, Rovo agent and MCP tools are live on a Forge demo site and read real GitHub evidence only: no synthetic data, no connector</sub>
 
 ## Contents
 
@@ -83,6 +83,12 @@ Screenshots of the Rovo answer and of the written comment and page on the real-d
 **Verdict history** (GL-13, PR #44, 2026-11-21). Every check of a release is kept in app storage (the newest 20 per release; a check that finds the same state only refreshes the time of the last one). The release page shows a History card with the score trend, what changed since the previous check per work item (turned red or green, reasons that appeared or cleared, items that joined or left) and the recent checks. Checked live on Mobile 2.4.0 over six checks: after the staging deployment and the pull request link were recorded, the card showed "score +29, verdict red to amber", MOBL-59 amber to green and MOBL-61 red to green, and the trend read "Score is rising".
 
 ![Green Light history card on Mobile 2.4.0](docs/images/history-dark.png)
+
+**Workflow validator** (GL-14, PR #46, #47, 2026-11-21). A Jira workflow validator, "Green Light release check", added to the transition into Done. It judges the work item as if it were already Done: a failed build, a failed deployment or a linked pull request that is not merged makes it red, the move is refused, and the message names each reason with how to fix it. Amber and green items pass, and so does an item with no fix version or no evidence, because blocking on evidence nobody can supply would only stop work. It reads live evidence first and the last page check if that fails, and logs whether it allowed or blocked each move. Checked live on MOBL-60 (In Progress, pull request open): moving it to Done showed "Transition failed" with the text below and the status stayed In Progress. The first version judged the item by its old status and let this same move through; the live test found that, and PR #47 fixed it.
+
+![Jira refusing the move of MOBL-60 to Done](docs/images/validator-block-dark.png)
+
+Setup is one step in Jira: edit the workflow, open the transition into Done, add "Green Light release check" under Validate details, and publish. The site used for this check is on a paid plan; Jira Free probably restricts custom workflow validators (not checked on a Free site).
 
 In Jira's new issue view a Forge panel stays hidden until it is switched on once per user: open the apps icon under the issue title (the circle with a dot) and choose Green Light.
 
@@ -184,7 +190,7 @@ docs            mcp.md (client setup)
 
 | What | Result (2026-11-12) |
 |---|---|
-| Unit and property tests | 71 passed in 7 files (2026-11-19): rules 14, sources 12, Teamwork Graph and fallback 12, captain 13, merge check 11, engine properties 6, Development summary 3 |
+| Unit and property tests | 87 passed in 8 files (2026-11-21), including captain, history and validator tests |
 | Property checks | verdict is the worst item, green exactly when no findings, counts and score agree, item order does not matter, adding an item never improves the verdict |
 | Typecheck | `npm run typecheck`, strict TypeScript |
 | CI | typecheck and tests on every pull request, green on PRs #1 to #8 |
@@ -251,6 +257,7 @@ Roadmap:
 - [x] GL-11 Release Captain writes release notes to Confluence and comments on red items (PR #29, #30; checked 2026-11-18)
 - [x] GL-12 Jira issue panel with the verdict and a fix for each reason (PR #42; checked 2026-11-20)
 - [x] GL-13 verdict history with trend and what changed since the last check (PR #44; checked 2026-11-21)
+- [x] GL-14 workflow validator that blocks Done while the item is red (PR #46, #47; checked 2026-11-21)
 - [ ] Fresh screenshots of the Rovo answer, the written comment and the Confluence page on real data
 
 ## Credits
