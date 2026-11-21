@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { evaluateRelease } from "../src/engine/index.js";
-import { COMMENT_MARKER, CaptainError, blockerCommentAdf, releaseNotesStorage, blockerComment, blockersOf, FIX_HINT, issueStatus, pickVersion, validateTransition, releaseNotesDraft, verdictText } from "../src/captain/captain.js";
+import { COMMENT_MARKER, CaptainError, blockerCommentAdf, releaseNotesStorage, blockerComment, blockersOf, FIX_HINT, issueStatus, asIfDone, pickVersion, validateTransition, releaseNotesDraft, verdictText } from "../src/captain/captain.js";
 import type { ReleaseResult } from "../src/engine/index.js";
+import { item as wi, release as rel } from "./fixtures.js";
 
 const finding = (rule: any, severity: any, itemKey: string, message: string) => ({ rule, severity, itemKey, message, url: `https://x/${itemKey}` });
 
@@ -120,5 +121,24 @@ describe("validateTransition", () => {
   it("never blocks when there is no evidence for the item", () => {
     expect(validateTransition(null).result).toBe(true);
     expect(validateTransition(issueStatus(result, "M-9")).result).toBe(true);
+  });
+});
+
+describe("asIfDone", () => {
+  it("makes an In Progress item with an open pull request red, as it would be once Done", () => {
+    const open = wi("M-5", { status: "in_progress", statusName: "In Progress", pullRequests: [{ id: "p", title: "PR", url: "https://x/p", state: "open" }] });
+    const before = evaluateRelease(rel([open]));
+    expect(validateTransition(issueStatus(before, "M-5")).result).toBe(true);
+    const after = evaluateRelease(asIfDone(rel([open]), "M-5"));
+    const c = validateTransition(issueStatus(after, "M-5"));
+    expect(c.result).toBe(false);
+    expect(c.errorMessage).toContain("is not merged");
+  });
+  it("leaves other items and a merged item alone", () => {
+    const merged = wi("M-6", { status: "in_progress" });
+    const other = wi("M-7", { status: "in_progress", pullRequests: [{ id: "q", title: "PR", url: "https://x/q", state: "open" }] });
+    const out = asIfDone(rel([merged, other]), "M-6");
+    expect(out.items[1].status).toBe("in_progress");
+    expect(validateTransition(issueStatus(evaluateRelease(out), "M-6")).result).toBe(true);
   });
 });

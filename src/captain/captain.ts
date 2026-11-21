@@ -1,6 +1,6 @@
 // Release Captain: turns an engine result into the answers a Rovo agent gives.
 // Pure functions only; the Forge handlers load evidence and call these.
-import type { Finding, ItemResult, ReleaseResult, RuleId, Verdict } from "../engine/index.js";
+import type { Finding, ItemResult, Release, ReleaseResult, RuleId, Verdict } from "../engine/index.js";
 
 export interface VersionRef {
   id: string;
@@ -210,4 +210,12 @@ export function validateTransition(status: IssueStatus | null): TransitionCheck 
   if (red.length === 0) return { result: true };
   const lines = red.map((r) => `${r.message}. ${r.fix}`);
   return { result: false, errorMessage: `Green Light: ${status.key} is red in ${status.versionName}. ${lines.join(" ")}` };
+}
+
+/**
+ * The validator runs before the move, so the item still has its old status and the Done rules
+ * (Done with code not merged) cannot fire. Judge the release as if the item were already Done.
+ */
+export function asIfDone(release: Release, key: string): Release {
+  return { ...release, items: release.items.map((i) => (i.key === key ? { ...i, status: "done" as const, statusName: "Done" } : i)) };
 }
