@@ -138,7 +138,7 @@ describe("asIfDone", () => {
     const merged = wi("M-6", { status: "in_progress" });
     const other = wi("M-7", { status: "in_progress", pullRequests: [{ id: "q", title: "PR", url: "https://x/q", state: "open" }] });
     const out = asIfDone(rel([merged, other]), "M-6");
-    expect(out.items[1].status).toBe("in_progress");
+    expect(out.items[1]?.status).toBe("in_progress");
     expect(validateTransition(issueStatus(evaluateRelease(out), "M-6")).result).toBe(true);
   });
 });
