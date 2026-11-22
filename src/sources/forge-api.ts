@@ -83,3 +83,11 @@ export const forgeWriter = {
     return send(await c.requestConfluence(assumeTrustedRoute(path), init(method, body)), `Confluence ${method} ${path}`);
   },
 };
+
+/** GL-15: the daily digest has no user, so it reads and writes Confluence as the app. */
+export const forgeAppWriter = {
+  async confluence(method: "GET" | "POST" | "PUT", path: string, body?: unknown): Promise<any> {
+    const c = asApp() as unknown as { requestConfluence: Call };
+    return send(await c.requestConfluence(assumeTrustedRoute(path), init(method, body)), `Confluence ${method} ${path}`);
+  },
+};
