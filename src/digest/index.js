@@ -51,7 +51,17 @@ export async function dailyDigest(_event, context) {
     console.error('green-light: digest skipped, no cloud id in the trigger context');
     return;
   }
-  const spaces = await forgeAppWriter.confluence('GET', `/wiki/api/v2/spaces?keys=${encodeURIComponent(spaceKey)}`);
+  let spaces;
+  try {
+    spaces = await forgeAppWriter.confluence('GET', `/wiki/api/v2/spaces?keys=${encodeURIComponent(spaceKey)}`);
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    if (/not installed on this instance/.test(msg)) {
+      console.log('green-light: digest skipped, the app is not installed in Confluence on this site');
+      return;
+    }
+    throw e;
+  }
   const space = spaces?.results?.[0];
   if (!space) {
     console.error(`green-light: digest skipped, the app cannot see Confluence space ${spaceKey}`);
