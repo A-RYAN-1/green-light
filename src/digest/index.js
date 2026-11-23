@@ -22,6 +22,17 @@ async function upsertPage(projectKey, version, spaceId, body) {
       console.error(`green-light: digest page ${pageId} not updatable, creating a new one: ${e instanceof Error ? e.message : String(e)}`);
     }
   }
+  // Another install or an earlier run may already own a page with this title: adopt it instead of failing.
+  const found = await forgeAppWriter.confluence('GET', `/wiki/api/v2/spaces/${encodeURIComponent(spaceId)}/pages?title=${encodeURIComponent(title)}&limit=1`);
+  const existing = found?.results?.[0];
+  if (existing) {
+    const page = await forgeAppWriter.confluence('GET', `/wiki/api/v2/pages/${existing.id}`);
+    const put = await forgeAppWriter.confluence('PUT', `/wiki/api/v2/pages/${existing.id}`, {
+      id: String(existing.id), status: 'current', title, body: { representation: 'storage', value: body }, version: { number: (page?.version?.number ?? 1) + 1 },
+    });
+    await kvs.set(key, String(existing.id));
+    return { id: put?.id ?? existing.id, created: false };
+  }
   const page = await forgeAppWriter.confluence('POST', '/wiki/api/v2/pages', { spaceId, status: 'current', title, body: { representation: 'storage', value: body } });
   await kvs.set(key, String(page.id));
   return { id: page.id, created: true };
@@ -68,7 +79,9 @@ export async function dailyDigest(_event, context) {
         written += 1;
         console.log(`green-light: digest ${project.key} ${version.name} ${result.verdict} score ${result.score} page ${page.id} ${page.created ? 'created' : 'updated'}`);
       } catch (e) {
-        console.error(`green-light: digest failed for ${project.key} ${version.name}: ${e instanceof Error ? e.message : String(e)}`);
+        const msg = e instanceof Error ? e.message : String(e);
+        if (/more than \d+ work items/.test(msg)) console.log(`green-light: digest skipped ${project.key} ${version.name}: release too large for a full verdict`);
+        else console.error(`green-light: digest failed for ${project.key} ${version.name}: ${msg}`);
       }
     }
   }
