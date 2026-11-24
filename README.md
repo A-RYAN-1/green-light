@@ -90,7 +90,7 @@ Screenshots of the Rovo answer and of the written comment and page on the real-d
 
 Setup is one step in Jira: edit the workflow, open the transition into Done, add "Green Light release check" under Validate details, and publish. The site used for this check is on a paid plan; Jira Free probably restricts custom workflow validators (not checked on a Free site).
 
-**Daily release digest** (GL-15, 2026-11-23). A scheduled trigger runs once a day, checks every unreleased version on the site and writes one Confluence page per release, "<version> release digest", in the space named by the `DIGEST_SPACE` variable. The page shows the verdict, score, what changed since the last check (from the GL-13 history) and the reasons with their links. The next run updates the same page, never a second one: the page id is kept in app storage, and a page that already has the title is adopted instead of failing. A release with more than 500 work items is skipped with a log line rather than given a partial verdict. The trigger runs as the app, so the app account needs access to the space.
+**Daily release digest** (GL-15, 2026-11-23). A scheduled trigger runs once a day, checks every unreleased version on the site and writes one Confluence page per release, "<version> release digest", in the space named by the `DIGEST_SPACE` variable. The page shows the verdict, score, what changed since the last check (from the GL-13 history) and the reasons with their links. The next run updates the same page, never a second one: the page id is kept in app storage, and a page that already has the title is adopted instead of failing. The Checks table shows the newest 7 checks with dates like 2026-11-24 02:30 UTC. Only the Jira install writes the page, because each install keeps its own history in its own storage (2026-11-24; live check pending the next daily run). A release with more than 500 work items is skipped with a log line rather than given a partial verdict. The trigger runs as the app, so the app account needs access to the space.
 
 ![Mobile 2.4.0 release digest page in Confluence](docs/images/digest-dark.png)
 
@@ -196,7 +196,7 @@ docs            mcp.md (client setup)
 
 | What | Result (2026-11-12) |
 |---|---|
-| Unit and property tests | 92 passed in 9 files (2026-11-23), including captain, history, validator and digest tests |
+| Unit and property tests | 95 passed in 10 files (2026-11-24), including captain, history, validator and digest tests |
 | Property checks | verdict is the worst item, green exactly when no findings, counts and score agree, item order does not matter, adding an item never improves the verdict |
 | Typecheck | `npm run typecheck`, strict TypeScript |
 | CI | typecheck and tests on every pull request, green on PRs #1 to #8 |
