@@ -27,6 +27,10 @@ Not deployed yet to a public URL: the app is installed on a Forge demo site, whi
 2. In Rovo chat choose **Release Captain** and ask "What is blocking Mobile 2.4.0 in MOBL?": the answer lists the same reasons.
 3. Connect an MCP client with [docs/mcp.md](docs/mcp.md) and ask the same question.
 
+Release Captain answering "Is Mobile 2.4.0 safe to ship?" on the demo site (2026-11-24, dark theme, real data): red, with each blocker and its reason.
+
+![Release Captain says Mobile 2.4.0 is not safe to ship](docs/images/rovo-answer-red-dark.png)
+
 Screenshots taken on the demo site on 2026-11-19 (dark theme), all from real data. The page for `Mobile 2.4.0`:
 
 ![Green Light page, Mobile 2.4.0](docs/images/mobile-page-dark.png)
