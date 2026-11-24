@@ -1,7 +1,7 @@
 import { kvs } from '@forge/kvs';
 import { evaluateRelease } from '../../dist/engine/index.js';
 import { TwgEvidenceSource } from '../../dist/sources/index.js';
-import { forgeJiraApi, forgeGraphApi, forgeAppWriter, cloudIdOf } from '../../dist/sources/forge-api.js';
+import { forgeJiraApi, forgeGraphApi, forgeAppWriter, cloudIdOf, productOf } from '../../dist/sources/forge-api.js';
 import { appendSnapshot, changeSince, snapshotOf } from '../../dist/history/history.js';
 import { digestStorage, digestTitle } from '../../dist/digest/digest.js';
 
@@ -45,6 +45,13 @@ export async function dailyDigest(_event, context) {
     console.error('green-light: digest skipped, set the DIGEST_SPACE variable to a Confluence space key');
     return;
   }
+  // Each install keeps its own history in its own storage, so two writers would alternate two different histories on one page.
+  const product = productOf(context, _event?.context);
+  if (product === 'confluence') {
+    console.log('green-light: digest skipped, the Jira install writes the digest (this is the Confluence install)');
+    return;
+  }
+  console.log(`green-light: digest running in the ${product ?? 'unknown'} install`);
   const api = forgeJiraApi();
   const cloudId = cloudIdOf(context);
   if (!cloudId) {

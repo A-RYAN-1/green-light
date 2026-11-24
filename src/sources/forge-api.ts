@@ -61,6 +61,15 @@ export function cloudIdOf(...contexts: unknown[]): string | undefined {
   return undefined;
 }
 
+/** Product of the install a Forge function runs in ("jira", "confluence"), from the installContext ARI. */
+export function productOf(...contexts: unknown[]): string | undefined {
+  for (const c of contexts) {
+    const m = /^ari:cloud:([a-z]+)::/.exec((c as { installContext?: string } | undefined)?.installContext ?? "");
+    if (m) return m[1];
+  }
+  return undefined;
+}
+
 type Call = (url: unknown, init?: RequestInit) => Promise<Response>;
 
 function init(method: string, body?: unknown): RequestInit {
