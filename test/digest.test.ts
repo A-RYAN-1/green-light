@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { evaluateRelease } from "../src/engine/index.js";
 import { changeSince, snapshotOf } from "../src/history/history.js";
-import { digestStorage, digestTitle } from "../src/digest/digest.js";
+import { digestStorage, digestTitle, shortTime } from "../src/digest/digest.js";
 import { item, release } from "./fixtures.js";
 
 const failed = (key: string) => item(key, { builds: [{ id: `${key}-b`, name: "ci", url: "https://ci/x", state: "failed", updatedAt: "2026-11-10T10:00:00Z" }] });
@@ -16,7 +16,7 @@ describe("digest", () => {
     expect(html).toContain("Not safe to ship");
     expect(html).toContain("First check");
     expect(html).toContain("M-1");
-    expect(html).toContain("2026-11-22T03:30:00Z");
+    expect(html).toContain("2026-11-22 03:30 UTC");
     expect(html).toContain("Planned release date: 2026-12-01");
   });
 
@@ -39,5 +39,15 @@ describe("digest", () => {
     const r = evaluateRelease(release([item("M-1")]));
     const s = snapshotOf(r, "t1");
     expect(digestStorage(r, [s, s], changeSince(s, s))).toContain("No change.");
+  });
+
+  it("shows the newest 7 checks with short dates", () => {
+    const r = evaluateRelease(release([item("M-1")]));
+    const hist = Array.from({ length: 12 }, (_, i) => snapshotOf(r, `2026-11-${10 + i}T0${i % 10}:30:01.665Z`));
+    const html = digestStorage(r, hist, null);
+    expect(html.match(/<tr><td>/g)).toHaveLength(7);
+    expect(html).toContain("2026-11-21 01:30 UTC");
+    expect(html).not.toContain("2026-11-10 00:30 UTC");
+    expect(shortTime("not a date")).toBe("not a date");
   });
 });

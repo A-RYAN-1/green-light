@@ -21,6 +21,14 @@ export function digestTitle(versionName: string): string {
   return `${versionName} release digest`;
 }
 
+const MAX_CHECKS = 7;
+
+/** 2026-11-24T02:30:01.665Z -> 2026-11-24 02:30 UTC; anything else is shown as given. */
+export function shortTime(iso: string): string {
+  const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/.exec(iso);
+  return m ? `${m[1]} ${m[2]} UTC` : iso;
+}
+
 /** Page body: today's verdict and blockers, what changed since the last check, then the kept checks newest first. */
 export function digestStorage(result: ReleaseResult, history: Snapshot[], change: Change | null, releaseDate?: string | null): string {
   const out: string[] = [];
@@ -45,9 +53,9 @@ export function digestStorage(result: ReleaseResult, history: Snapshot[], change
     if (change.items.length > 0) out.push(`<ul>${change.items.map((i) => `<li>${esc(changeLine(i))}</li>`).join("")}</ul>`);
   }
   out.push("<h3>Checks</h3><table><tbody><tr><th>Checked</th><th>Verdict</th><th>Score</th><th>Red</th><th>Amber</th><th>Green</th></tr>");
-  for (const s of [...history].reverse()) {
-    out.push(`<tr><td>${esc(s.checkedAt)}</td><td>${esc(s.verdict)}</td><td>${s.score}</td><td>${s.counts.red}</td><td>${s.counts.amber}</td><td>${s.counts.green}</td></tr>`);
+  for (const s of [...history].reverse().slice(0, MAX_CHECKS)) {
+    out.push(`<tr><td>${esc(shortTime(s.checkedAt))}</td><td>${esc(s.verdict)}</td><td>${s.score}</td><td>${s.counts.red}</td><td>${s.counts.amber}</td><td>${s.counts.green}</td></tr>`);
   }
-  out.push("</tbody></table><p>Written by Green Light once a day from the kept checks of this release.</p>");
+  out.push("</tbody></table><p>Written by Green Light once a day from the kept checks of this release (newest 7 shown).</p>");
   return out.join("");
 }
