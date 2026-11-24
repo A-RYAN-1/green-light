@@ -1,3 +1,4 @@
+import type { Change } from "../history/history.js";
 // Release Captain: turns an engine result into the answers a Rovo agent gives.
 // Pure functions only; the Forge handlers load evidence and call these.
 import type { Finding, ItemResult, Release, ReleaseResult, RuleId, Verdict } from "../engine/index.js";
@@ -110,6 +111,36 @@ export function blockerComment(b: Blocker): string {
 }
 
 export const COMMENT_MARKER = "Green Light found this item blocking the release";
+
+/** GL-17: the start of every alert comment; the UTC day follows, so one item is alerted at most once a day. */
+export const ALERT_MARKER = "Green Light alert";
+
+export function alertMarker(checkedAt: string): string {
+  return `${ALERT_MARKER} ${checkedAt.slice(0, 10)}`;
+}
+
+/** Blockers that turned red (or joined the release red) in this change. Red items that were already red are not alerted again. */
+export function newlyRed(result: ReleaseResult, change: Change | null): Blocker[] {
+  if (!change) return [];
+  const keys = new Set(change.items.filter((i) => i.to === "red" && (i.kind === "worse" || i.kind === "added")).map((i) => i.key));
+  return blockersOf(result, false).filter((b) => keys.has(b.key));
+}
+
+/** The comment the app leaves on an item that just turned red: what changed and every reason with its evidence link. */
+export function alertCommentAdf(b: Blocker, version: string, checkedAt: string, since: string): object {
+  const items = b.reasons.map((r) => ({
+    type: "listItem",
+    content: [{ type: "paragraph", content: [{ type: "text", text: `${r.message} ` }, { type: "text", text: "evidence", marks: [{ type: "link", attrs: { href: r.url } }] }] }],
+  }));
+  return {
+    type: "doc",
+    version: 1,
+    content: [
+      { type: "paragraph", content: [{ type: "text", text: `${alertMarker(checkedAt)}: ${b.key} turned red in ${version} since the check at ${since.slice(0, 16).replace("T", " ")} UTC.` }] },
+      { type: "bulletList", content: items },
+    ],
+  };
+}
 
 function esc(t: string): string {
   return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

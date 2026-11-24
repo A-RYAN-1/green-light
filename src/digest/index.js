@@ -4,6 +4,21 @@ import { TwgEvidenceSource } from '../../dist/sources/index.js';
 import { forgeJiraApi, forgeGraphApi, forgeAppWriter, cloudIdOf, productOf } from '../../dist/sources/forge-api.js';
 import { appendSnapshot, changeSince, snapshotOf } from '../../dist/history/history.js';
 import { digestStorage, digestTitle } from '../../dist/digest/digest.js';
+import { alertCommentAdf, alertMarker, newlyRed } from '../../dist/captain/captain.js';
+
+/** GL-17: one comment, as the app, on each item that turned red since the previous check; a day's marker keeps it to one. Never stops the digest. */
+async function alertNewlyRed(result, change, versionName, checkedAt) {
+  for (const b of newlyRed(result, change)) {
+    try {
+      const existing = await forgeAppWriter.jira('GET', `/rest/api/3/issue/${encodeURIComponent(b.key)}/comment?maxResults=100`);
+      if (JSON.stringify(existing?.comments ?? []).includes(alertMarker(checkedAt))) continue;
+      await forgeAppWriter.jira('POST', `/rest/api/3/issue/${encodeURIComponent(b.key)}/comment`, { body: alertCommentAdf(b, versionName, checkedAt, change.since) });
+      console.log(`green-light: alert ${b.key} turned red in ${versionName}`);
+    } catch (e) {
+      console.error(`green-light: alert for ${b.key} failed: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+}
 
 /** Creates the release's digest page on first run, then updates the same page (its id is kept in app storage). */
 async function upsertPage(projectKey, version, spaceId, body) {
@@ -92,6 +107,7 @@ export async function dailyDigest(_event, context) {
         const change = changeSince(before[before.length - 1], snap);
         const history = appendSnapshot(before, snap);
         await kvs.set(historyKey, history);
+        await alertNewlyRed(result, change, version.name, checkedAt);
         const page = await upsertPage(project.key, version, space.id, digestStorage(result, history, change, release.releaseDate ?? version.releaseDate ?? null));
         written += 1;
         console.log(`green-light: digest ${project.key} ${version.name} ${result.verdict} score ${result.score} page ${page.id} ${page.created ? 'created' : 'updated'}`);
