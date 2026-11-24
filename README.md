@@ -98,6 +98,10 @@ Setup is one step in Jira: edit the workflow, open the transition into Done, add
 
 ![Mobile 2.4.0 release digest page in Confluence](docs/images/digest-dark.png)
 
+**What changed since yesterday** (GL-16, 2026-11-25). Release Captain's `check-release` answer now ends with one paragraph that compares the live check with the state 24 hours ago, read from the stored history (page and digest checks): the verdict and score move, and each work item that got worse or better with the rules that appeared or cleared. A history younger than 24 hours is compared from its first check and says so. History entries now keep when their state began, because re-checking an unchanged state only refreshed the last entry's time. Checked live on the demo site on 2026-11-25.
+
+![Release Captain answering what changed since yesterday](docs/images/since-yesterday-dark.png)
+
 Setup: `forge variables set DIGEST_SPACE <space key>`, then in the space open Space settings, Permissions, add the app account as an individual user with View, Add pages and Edit pages (the app cannot grant itself this). Checked live on the demo site, space `RD`: pages for the two unreleased MOBL versions were created and then updated by later runs; the Jira and Confluence installs of the app have separate storage but share one page, because a page that already has the title is adopted instead of created again (live check passed 2026-11-24: hourly runs from all installs updated the same two pages with no errors).
 
 In Jira's new issue view a Forge panel stays hidden until it is switched on once per user: open the apps icon under the issue title (the circle with a dot) and choose Green Light.
@@ -200,7 +204,7 @@ docs            mcp.md (client setup)
 
 | What | Result (2026-11-12) |
 |---|---|
-| Unit and property tests | 95 passed in 10 files (2026-11-24), including captain, history, validator and digest tests |
+| Unit and property tests | 99 passed in 10 files (2026-11-25), including captain, history, validator and digest tests |
 | Property checks | verdict is the worst item, green exactly when no findings, counts and score agree, item order does not matter, adding an item never improves the verdict |
 | Typecheck | `npm run typecheck`, strict TypeScript |
 | CI | typecheck and tests on every pull request, green on PRs #1 to #8 |
@@ -269,6 +273,7 @@ Roadmap:
 - [x] GL-13 verdict history with trend and what changed since the last check (PR #44; checked 2026-11-21)
 - [x] GL-14 workflow validator that blocks Done while the item is red (PR #46, #47; checked 2026-11-21)
 - [x] GL-15 daily release digest page in Confluence (PR #49; checked 2026-11-24)
+- [x] GL-16 what changed since yesterday in Release Captain (PR #58; checked 2026-11-25)
 - [ ] Fresh screenshots of the Rovo answer, the written comment and the Confluence page on real data
 
 ## Credits
