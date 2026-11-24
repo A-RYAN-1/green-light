@@ -92,6 +92,8 @@ Setup is one step in Jira: edit the workflow, open the transition into Done, add
 
 **Daily release digest** (GL-15, 2026-11-23). A scheduled trigger runs once a day, checks every unreleased version on the site and writes one Confluence page per release, "<version> release digest", in the space named by the `DIGEST_SPACE` variable. The page shows the verdict, score, what changed since the last check (from the GL-13 history) and the reasons with their links. The next run updates the same page, never a second one: the page id is kept in app storage, and a page that already has the title is adopted instead of failing. A release with more than 500 work items is skipped with a log line rather than given a partial verdict. The trigger runs as the app, so the app account needs access to the space.
 
+![Mobile 2.4.0 release digest page in Confluence](docs/images/digest-dark.png)
+
 Setup: `forge variables set DIGEST_SPACE <space key>`, then in the space open Space settings, Permissions, add the app account as an individual user with View, Add pages and Edit pages (the app cannot grant itself this). Checked live on the demo site, space `RD`: pages for the two unreleased MOBL versions were created and then updated by later runs; the Jira and Confluence installs of the app have separate storage but share one page, because a page that already has the title is adopted instead of created again (live check passed 2026-11-24: hourly runs from all installs updated the same two pages with no errors).
 
 In Jira's new issue view a Forge panel stays hidden until it is switched on once per user: open the apps icon under the issue title (the circle with a dot) and choose Green Light.
@@ -262,7 +264,7 @@ Roadmap:
 - [x] GL-12 Jira issue panel with the verdict and a fix for each reason (PR #42; checked 2026-11-20)
 - [x] GL-13 verdict history with trend and what changed since the last check (PR #44; checked 2026-11-21)
 - [x] GL-14 workflow validator that blocks Done while the item is red (PR #46, #47; checked 2026-11-21)
-- [x] GL-15 daily release digest page in Confluence (PR pending; checked 2026-11-23)
+- [x] GL-15 daily release digest page in Confluence (PR #49; checked 2026-11-24)
 - [ ] Fresh screenshots of the Rovo answer, the written comment and the Confluence page on real data
 
 ## Credits
