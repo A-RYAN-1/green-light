@@ -28,7 +28,13 @@ modules:
       title: Green Light release status
       description: Shows whether a Jira release is safe to ship, with its blockers and links.
       config: true
+  scheduledTrigger:
+    - key: green-light-daily-digest
+      function: daily-digest-fn
+      interval: day
   function:
+    - key: daily-digest-fn
+      handler: index.dailyDigest
     - key: resolver
       handler: index.handler
     - key: validate-done-fn
@@ -172,6 +178,7 @@ permissions:
     - write:jira-work
     - write:page:confluence
     - read:space:confluence
+    - read:page:confluence
     - storage:app
     - read:graph:issue:jira
     - read:graph:pull-request:external

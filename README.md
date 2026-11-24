@@ -90,6 +90,10 @@ Screenshots of the Rovo answer and of the written comment and page on the real-d
 
 Setup is one step in Jira: edit the workflow, open the transition into Done, add "Green Light release check" under Validate details, and publish. The site used for this check is on a paid plan; Jira Free probably restricts custom workflow validators (not checked on a Free site).
 
+**Daily release digest** (GL-15, 2026-11-23). A scheduled trigger runs once a day, checks every unreleased version on the site and writes one Confluence page per release, "<version> release digest", in the space named by the `DIGEST_SPACE` variable. The page shows the verdict, score, what changed since the last check (from the GL-13 history) and the reasons with their links. The next run updates the same page, never a second one: the page id is kept in app storage, and a page that already has the title is adopted instead of failing. A release with more than 500 work items is skipped with a log line rather than given a partial verdict. The trigger runs as the app, so the app account needs access to the space.
+
+Setup: `forge variables set DIGEST_SPACE <space key>`, then in the space open Space settings, Permissions, add the app account as an individual user with View, Add pages and Edit pages (the app cannot grant itself this). Checked live on the demo site, space `RD`: pages for the two unreleased MOBL versions were created and then updated by later runs; the Jira and Confluence installs of the app have separate storage but share one page, because a page that already has the title is adopted instead of created again (live check passed 2026-11-24: hourly runs from all installs updated the same two pages with no errors).
+
 In Jira's new issue view a Forge panel stays hidden until it is switched on once per user: open the apps icon under the issue title (the circle with a dot) and choose Green Light.
 
 **Release Captain writes** (GL-11, PR #29, #30). Two more Rovo actions, `publish-release-notes` (creates a Confluence page, scopes `write:page:confluence` and `read:space:confluence`) and `comment-on-blockers` (one Jira comment per red item, scope `write:jira-work`). Reads accept a version name with its prefix dropped when exactly one version ends with it; writes require the exact name and list the versions otherwise.
@@ -190,7 +194,7 @@ docs            mcp.md (client setup)
 
 | What | Result (2026-11-12) |
 |---|---|
-| Unit and property tests | 87 passed in 8 files (2026-11-21), including captain, history and validator tests |
+| Unit and property tests | 92 passed in 9 files (2026-11-23), including captain, history, validator and digest tests |
 | Property checks | verdict is the worst item, green exactly when no findings, counts and score agree, item order does not matter, adding an item never improves the verdict |
 | Typecheck | `npm run typecheck`, strict TypeScript |
 | CI | typecheck and tests on every pull request, green on PRs #1 to #8 |
@@ -258,6 +262,7 @@ Roadmap:
 - [x] GL-12 Jira issue panel with the verdict and a fix for each reason (PR #42; checked 2026-11-20)
 - [x] GL-13 verdict history with trend and what changed since the last check (PR #44; checked 2026-11-21)
 - [x] GL-14 workflow validator that blocks Done while the item is red (PR #46, #47; checked 2026-11-21)
+- [x] GL-15 daily release digest page in Confluence (PR pending; checked 2026-11-23)
 - [ ] Fresh screenshots of the Rovo answer, the written comment and the Confluence page on real data
 
 ## Credits
