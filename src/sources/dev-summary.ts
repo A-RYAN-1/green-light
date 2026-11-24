@@ -30,10 +30,11 @@ export function mapDevSummary(summary: Summary, issue: IssueRef): DevEvidence {
     ? [{ id: `${issue.key}-prs`, title: `${pr.count} pull request${pr.count === 1 ? "" : "s"} (${(pr.state ?? "unknown").toLowerCase()})`, url: issue.url, state: mapPullRequestState(pr.state) }]
     : [];
   // shortcut: the summary does not say which build ran last, so failed builds are placed last (never guess green); upgrade when the graph returns nodes.
+  // Both share one timestamp, so the engine breaks the tie by id: the ids sort the failed build last (2026-11-24: "-ok-" sorted after "-fail-" and hid a failed build).
   const at = b?.lastUpdated ?? EPOCH;
   const builds: Build[] = [
-    ...Array.from({ length: b?.successfulBuildCount ?? 0 }, (_, i): Build => ({ id: `${issue.key}-ok-${i}`, name: "build", url: issue.url, state: "successful", updatedAt: at })),
-    ...Array.from({ length: b?.failedBuildCount ?? 0 }, (_, i): Build => ({ id: `${issue.key}-fail-${i}`, name: "build", url: issue.url, state: "failed", updatedAt: at })),
+    ...Array.from({ length: b?.successfulBuildCount ?? 0 }, (_, i): Build => ({ id: `${issue.key}-build-1-ok-${i}`, name: "build", url: issue.url, state: "successful", updatedAt: at })),
+    ...Array.from({ length: b?.failedBuildCount ?? 0 }, (_, i): Build => ({ id: `${issue.key}-build-2-fail-${i}`, name: "build", url: issue.url, state: "failed", updatedAt: at })),
   ];
   const deployments: Deployment[] = (summary["deployment-environment"]?.overall?.topEnvironments ?? []).flatMap(
     (e, i) => mapTopEnvironment(e, `${issue.key}-env-${i}`, issue.url) ?? [],

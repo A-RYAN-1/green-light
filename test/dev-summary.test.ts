@@ -17,6 +17,12 @@ describe("Development summary", () => {
     for (const x of [...e.pullRequests, ...e.builds, ...e.deployments]) expect(x.url).toBe(ref.url);
   });
 
+  it("the engine sees the failed build as the latest one, so the item is red (MOBL-60, 2026-11-24)", () => {
+    const e = mapDevSummary(parseDevSummary(VALUE), ref);
+    const ids = e.builds.map((b) => b.id).sort();
+    expect(e.builds.find((b) => b.id === ids[ids.length - 1])!.state).toBe("failed");
+  });
+
   it("gives empty evidence for an item with nothing attached, and rejects an unknown shape", () => {
     expect(mapDevSummary(parseDevSummary("{}"), ref)).toEqual({ pullRequests: [], builds: [], deployments: [] });
     expect(() => parseDevSummary("something else")).toThrow(/unexpected shape/);
