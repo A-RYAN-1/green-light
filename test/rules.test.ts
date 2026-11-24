@@ -111,4 +111,11 @@ describe("evaluateRelease", () => {
     expect(r.items[0]?.verdict).toBe("amber");
     expect(r.items[0]?.findings.map((f) => [f.rule, f.message])).toEqual([["not-done", "GL-1 is not Done (status Testing) and has no merged code"]]);
   });
+
+  it("lists a Done item's unmerged pull requests in the same order whatever the input order, even with equal ids (seed 598721118)", () => {
+    const pr = (url: string) => ({ id: "same", title: " ", url, state: "draft" as const });
+    const a = item("M-1", { status: "done", pullRequests: [pr("http://a.aa"), pr("http://a.ab")] });
+    const b = item("M-1", { status: "done", pullRequests: [pr("http://a.ab"), pr("http://a.aa")] });
+    expect(evaluateRelease(release([a]))).toEqual(evaluateRelease(release([b])));
+  });
 });
