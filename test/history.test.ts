@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { evaluateRelease } from "../src/engine/index.js";
-import { MAX_SNAPSHOTS, appendSnapshot, changeSince, snapshotOf, trendOf } from "../src/history/history.js";
+import { MAX_SNAPSHOTS, appendSnapshot, baselineAgo, changeSince, describeChange, snapshotOf, trendOf } from "../src/history/history.js";
 import { item, release } from "./fixtures.js";
 
 const snap = (items: ReturnType<typeof item>[], at: string) => snapshotOf(evaluateRelease(release(items)), at);
@@ -52,5 +52,36 @@ describe("history", () => {
     expect(trendOf([bad, good])).toBe("up");
     expect(trendOf([good, bad])).toBe("down");
     expect(trendOf([good])).toBe("flat");
+  });
+
+  it("keeps when a state began while the same state is re-checked", () => {
+    const h1 = appendSnapshot([], snap([item("M-1")], "2026-11-23T10:00:00.000Z"));
+    const h2 = appendSnapshot(h1, snap([item("M-1")], "2026-11-24T10:00:00.000Z"));
+    expect(h2).toHaveLength(1);
+    expect(h2[0]!.since).toBe("2026-11-23T10:00:00.000Z");
+    expect(h2[0]!.checkedAt).toBe("2026-11-24T10:00:00.000Z");
+  });
+
+  it("picks the state of 24 hours ago, or the oldest one flagged partial", () => {
+    let h = appendSnapshot([], snap([item("M-1")], "2026-11-20T10:00:00.000Z"));
+    h = appendSnapshot(h, snap([failed("M-1")], "2026-11-24T08:00:00.000Z"));
+    const now = new Date("2026-11-24T12:00:00.000Z");
+    const b = baselineAgo(h, now)!;
+    expect(b.partial).toBe(false);
+    expect(b.snapshot.verdict).toBe("green");
+    const young = baselineAgo(h.slice(1), now)!;
+    expect(young.partial).toBe(true);
+    expect(baselineAgo([], now)).toBeUndefined();
+  });
+
+  it("says in one paragraph what changed since yesterday", () => {
+    const a = snap([item("M-1"), item("M-2")], "2026-11-23T10:00:00.000Z");
+    const b = snap([failed("M-1"), item("M-2")], "2026-11-24T10:00:00.000Z");
+    const text = describeChange(changeSince(a, b)!);
+    expect(text).toContain("Since 2026-11-23 10:00 UTC");
+    expect(text).toContain("went from green to red");
+    expect(text).toContain("M-1 green to red (new: build-failed)");
+    expect(describeChange(changeSince(a, a)!, true)).toContain("Since the first check");
+    expect(describeChange(changeSince(a, a)!)).toContain("No work item changed");
   });
 });
