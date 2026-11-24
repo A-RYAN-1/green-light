@@ -12,6 +12,7 @@ import {
   blockerCommentAdf,
   COMMENT_MARKER,
 } from '../../dist/captain/captain.js';
+import { baselineAgo, changeSince, describeChange, snapshotOf } from '../../dist/history/history.js';
 
 // Rovo calls these with the action inputs as the payload. They run as the asking user.
 
@@ -65,9 +66,35 @@ function guarded(fn) {
   };
 }
 
+/** GL-16: what changed since 24 hours ago, from the stored checks (page, digest). Never blocks the answer. */
+export async function sinceYesterday(projectKey, version, result) {
+  try {
+    const stored = await kvs.get(`release-history:${projectKey}:${version.id}`);
+    const base = baselineAgo(Array.isArray(stored) ? stored : [], new Date());
+    if (!base) return null;
+    const change = changeSince(base.snapshot, snapshotOf(result, new Date().toISOString()));
+    return change ? { text: describeChange(change, base.partial), change, partial: base.partial } : null;
+  } catch (e) {
+    console.error(`green-light: could not read the history for the change summary: ${e instanceof Error ? e.message : String(e)}`);
+    return null;
+  }
+}
+
 export const checkRelease = guarded(async (payload, context) => {
   const { version, result, checkedAt } = await load(payload, context);
-  return { ok: true, version: version.name, verdict: result.verdict, score: result.score, checkedAt, evidence: result.evidenceOrigins ?? [], answer: stale(checkedAt) + provenance(result) + verdictText(result) };
+  const since = await sinceYesterday(String(payload?.projectKey ?? '').trim().toUpperCase(), version, result);
+  return {
+    ok: true,
+    version: version.name,
+    verdict: result.verdict,
+    score: result.score,
+    checkedAt,
+    evidence: result.evidenceOrigins ?? [],
+    changedSince: since?.change ?? undefined,
+    answer: stale(checkedAt) + provenance(result) + verdictText(result) + (since ? `
+
+${since.text}` : ''),
+  };
 });
 
 export const listBlockers = guarded(async (payload, context) => {
