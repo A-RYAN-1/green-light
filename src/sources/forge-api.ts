@@ -93,8 +93,12 @@ export const forgeWriter = {
   },
 };
 
-/** GL-15: the daily digest has no user, so it reads and writes Confluence as the app. */
+/** GL-15: the daily digest has no user, so it reads and writes Confluence as the app. GL-17: and comments on Jira items as the app. */
 export const forgeAppWriter = {
+  async jira(method: "GET" | "POST", path: string, body?: unknown): Promise<any> {
+    const c = asApp() as unknown as { requestJira: Call };
+    return send(await c.requestJira(assumeTrustedRoute(path), init(method, body)), `Jira ${method} ${path}`);
+  },
   async confluence(method: "GET" | "POST" | "PUT", path: string, body?: unknown): Promise<any> {
     const c = asApp() as unknown as { requestConfluence: Call };
     return send(await c.requestConfluence(assumeTrustedRoute(path), init(method, body)), `Confluence ${method} ${path}`);

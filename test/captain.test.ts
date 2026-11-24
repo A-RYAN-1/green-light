@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { evaluateRelease } from "../src/engine/index.js";
-import { COMMENT_MARKER, CaptainError, blockerCommentAdf, releaseNotesStorage, blockerComment, blockersOf, FIX_HINT, issueStatus, asIfDone, pickVersion, validateTransition, releaseNotesDraft, verdictText } from "../src/captain/captain.js";
+import { ALERT_MARKER, alertCommentAdf, alertMarker, newlyRed, COMMENT_MARKER, CaptainError, blockerCommentAdf, releaseNotesStorage, blockerComment, blockersOf, FIX_HINT, issueStatus, asIfDone, pickVersion, validateTransition, releaseNotesDraft, verdictText } from "../src/captain/captain.js";
 import type { ReleaseResult } from "../src/engine/index.js";
 import { item as wi, release as rel } from "./fixtures.js";
 
@@ -140,5 +140,20 @@ describe("asIfDone", () => {
     const out = asIfDone(rel([merged, other]), "M-6");
     expect(out.items[1]?.status).toBe("in_progress");
     expect(validateTransition(issueStatus(evaluateRelease(out), "M-6")).result).toBe(true);
+  });
+
+  it("alerts only on items that turned red in this change, once a day", () => {
+    const change = { since: "2026-11-24T02:30:00.000Z", scoreDelta: -15, verdictFrom: "amber", verdictTo: "red", items: [
+      { key: "M-1", kind: "worse", from: "amber", to: "red", appeared: ["done-pr-not-merged"], cleared: [] },
+      { key: "M-2", kind: "better", from: "red", to: "green", appeared: [], cleared: [] },
+    ] } as any;
+    expect(newlyRed(result, null)).toEqual([]);
+    expect(newlyRed(result, change).map((b) => b.key)).toEqual(["M-1"]);
+    expect(newlyRed(result, { ...change, items: [{ ...change.items[0], kind: "reasons" }] })).toEqual([]);
+    const adf = alertCommentAdf(newlyRed(result, change)[0]!, "Mobile 2.4.0", "2026-11-25T08:00:00.000Z", change.since) as any;
+    const text = JSON.stringify(adf);
+    expect(alertMarker("2026-11-25T08:00:00.000Z")).toBe(`${ALERT_MARKER} 2026-11-25`);
+    expect(text).toContain("Green Light alert 2026-11-25: M-1 turned red in Mobile 2.4.0 since the check at 2026-11-24 02:30 UTC");
+    expect(text).toContain("https://x/M-1");
   });
 });
