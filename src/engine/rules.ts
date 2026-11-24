@@ -45,7 +45,10 @@ export function itemFindings(item: WorkItem, release: Release): Finding[] {
     return out;
   }
   const merged = item.pullRequests.filter((p) => p.state === "merged");
-  const unmerged = item.pullRequests.filter((p) => p.state === "open" || p.state === "draft");
+  // Sorted by id, then url and title, so equal ids (real data has none, generated data can) never make the findings depend on input order.
+  const unmerged = item.pullRequests
+    .filter((p) => p.state === "open" || p.state === "draft")
+    .sort((a, b) => a.id.localeCompare(b.id) || a.url.localeCompare(b.url) || a.title.localeCompare(b.title));
 
   if (item.status === "done") {
     for (const pr of unmerged) {
