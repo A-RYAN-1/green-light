@@ -4,7 +4,7 @@ A Forge app for Jira that answers one question before a release: **is it safe to
 
 For a Jira version it checks every work item against its pull requests, builds, deployments and the linked rollback runbook, and marks the release green, amber or red with the exact missing proof and a link to the evidence. A Rovo agent (Release Captain) answers the same question in chat, and the same three actions are exposed as MCP tools.
 
-<sub>Last updated: 2026-11-25 &middot; Private, in development for Atlassian Codegeist 2026 &middot; the Jira page, Rovo agent and MCP tools are live on a Forge demo site and read real GitHub evidence only: no synthetic data, no connector</sub>
+<sub>Last updated: 2026-11-28 &middot; Private, in development for Atlassian Codegeist 2026 &middot; the Jira page, Rovo agent and MCP tools are live on a Forge demo site and read real GitHub evidence only: no synthetic data, no connector</sub>
 
 ## Contents
 
@@ -23,7 +23,7 @@ For a Jira version it checks every work item against its pull requests, builds, 
 
 Not deployed yet to a public URL: the app is installed on a Forge demo site, which is not public. To try it you need your own free Atlassian developer site (see [Deployment](#deployment)) with the free GitHub for Atlassian app connected to a repository. On the demo site, project `MOBL`, release `Mobile 2.4.0`, whose work items are linked to real pull requests, GitHub Actions runs and deployments of this repository:
 
-1. Open the project, then the **Green Light** tab, and pick `Mobile 2.4.0`: the verdict is red, score 28, with 1 red, 4 amber and 2 green work items. Each reason links to the work item, whose Development panel lists the real evidence.
+1. Open the project, then the **Green Light** tab, and pick `Mobile 2.4.0`: the verdict is red, score 28, with 2 red, 3 amber and 2 green work items. Each reason links to the work item, whose Development panel lists the real evidence.
 2. In Rovo chat choose **Release Captain** and ask "What is blocking Mobile 2.4.0 in MOBL?": the answer lists the same reasons.
 3. Connect an MCP client with [docs/mcp.md](docs/mcp.md) and ask the same question.
 
@@ -35,7 +35,7 @@ Screenshots taken on the demo site on 2026-11-19 (dark theme), all from real dat
 
 ![Green Light page, Mobile 2.4.0](docs/images/mobile-page-dark.png)
 
-The work items, red first. MOBL-61 is red because its latest deployment to staging really failed (a workflow run marked failed on purpose); MOBL-58 and MOBL-64 are green; MOBL-60's pull request is open on purpose; MOBL-62 and MOBL-63 have no pull request:
+The work items, red first (state of 2026-11-19). MOBL-61 was red because its latest deployment to staging really failed (a workflow run marked failed on purpose); MOBL-58 and MOBL-64 were green; MOBL-60's pull request is open on purpose; MOBL-62 and MOBL-63 have no pull request. Since then MOBL-59 and MOBL-64 were failed on purpose to test the red alert (GL-17), so the live verdict is now 2 red, 3 amber, 2 green:
 
 ![Work items, Mobile 2.4.0](docs/images/mobile-items-dark.png)
 
@@ -102,6 +102,10 @@ Setup is one step in Jira: edit the workflow, open the transition into Done, add
 
 ![Release Captain answering what changed since yesterday](docs/images/since-yesterday-dark.png)
 
+**Red alerts** (GL-17, 2026-11-28). When the digest finds an item that was not red at the last check and is red now, it adds one comment to that Jira work item with the rules that failed and a link to each piece of evidence, and does not repeat it while the item stays red. Checked live on the demo site: a staging deployment of MOBL-64 was failed on purpose on 2026-11-26, and the 2026-11-28 digest commented "Green Light alert 2026-11-28: MOBL-64 turned red in Mobile 2.4.0 since the check at 2026-11-28 13:47 UTC" with the failed build and the still-open pull request of the MOBL-64 branch as reasons (the Development panel shows the open pull request and the failing build).
+
+![Green Light alert comment on MOBL-64](docs/images/alert-comment-dark.png) Two live-check findings are fixed: the Teamwork Graph can lag Jira by days, so the Development summary decides when its newest build or deployment is newer (#62); and a failed build used to sort before a successful one with the same time (#54).
+
 Setup: `forge variables set DIGEST_SPACE <space key>`, then in the space open Space settings, Permissions, add the app account as an individual user with View, Add pages and Edit pages (the app cannot grant itself this). Checked live on the demo site, space `RD`: pages for the two unreleased MOBL versions were created and then updated by later runs; the Jira and Confluence installs of the app have separate storage but share one page, because a page that already has the title is adopted instead of created again (live check passed 2026-11-24: hourly runs from all installs updated the same two pages with no errors).
 
 In Jira's new issue view a Forge panel stays hidden until it is switched on once per user: open the apps icon under the issue title (the circle with a dot) and choose Green Light.
@@ -121,9 +125,9 @@ GitHub for Atlassian (the free Marketplace app) is connected to this repository.
 | MOBL-60 | pull request #37 open on purpose, item In Progress | amber, not done |
 | MOBL-61 | pull request #38 merged, deployment to testing succeeded, deployment to staging failed on purpose | red |
 | MOBL-62, MOBL-63 | no pull request on purpose | amber, done with no code linked |
-| MOBL-64 | pull request #39 merged, CI green, deployment to staging succeeded | green |
+| MOBL-64 | pull request #39 merged, CI green; since 2026-11-26 a deployment to staging failed on purpose (GL-17 test) | red |
 
-The check from a script with an API token (`scripts/check-live.mjs`) and the page inside Jira give the same verdict: red, score 28. A Jira key written in any other pull request text links that pull request as evidence, so unrelated pull requests keep the keys out of their text.
+The check from a script with an API token (`scripts/check-live.mjs`) and the page inside Jira give the same verdict: red, score 28 (2026-11-28). A Jira key written in any other pull request text links that pull request as evidence, so unrelated pull requests keep the keys out of their text.
 
 ## Why it exists
 
@@ -274,6 +278,7 @@ Roadmap:
 - [x] GL-14 workflow validator that blocks Done while the item is red (PR #46, #47; checked 2026-11-21)
 - [x] GL-15 daily release digest page in Confluence (PR #49; checked 2026-11-24)
 - [x] GL-16 what changed since yesterday in Release Captain (PR #58; checked 2026-11-25)
+- [x] GL-17 comment on items that turned red (PR #60, #61, #62; checked 2026-11-28)
 - [ ] Fresh screenshots of the Rovo answer, the written comment and the Confluence page on real data
 
 ## Credits
