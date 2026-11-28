@@ -4,6 +4,8 @@ import { TwgEvidenceSource } from '../../dist/sources/index.js';
 import { forgeJiraApi, forgeGraphApi, forgeAppWriter, cloudIdOf, productOf } from '../../dist/sources/forge-api.js';
 import { appendSnapshot, changeSince, snapshotOf } from '../../dist/history/history.js';
 import { digestStorage, digestTitle } from '../../dist/digest/digest.js';
+import { writeVerdictDocument } from '../graph/index.js';
+import { verdictDocument } from '../../dist/graph/document.js';
 import { alertCommentAdf, alertMarker, newlyRed } from '../../dist/captain/captain.js';
 
 /** GL-17: one comment, as the app, on each item that turned red since the previous check; a day's marker keeps it to one. Never stops the digest. */
@@ -110,6 +112,8 @@ export async function dailyDigest(_event, context) {
         await alertNewlyRed(result, change, version.name, checkedAt);
         const page = await upsertPage(project.key, version, space.id, digestStorage(result, history, change, release.releaseDate ?? version.releaseDate ?? null));
         written += 1;
+        const wrote = await writeVerdictDocument(verdictDocument(project.key, release, result, checkedAt, before[0]?.checkedAt ?? checkedAt, release.url ?? `${String(info.baseUrl).replace(/\/$/, '')}/projects/${project.key}`));
+        if (wrote.written) console.log(`green-light: graph document written for ${project.key} ${version.name}`);
         console.log(`green-light: digest ${project.key} ${version.name} ${result.verdict} score ${result.score} page ${page.id} ${page.created ? 'created' : 'updated'}`);
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e);

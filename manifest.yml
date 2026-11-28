@@ -28,11 +28,28 @@ modules:
       title: Green Light release status
       description: Shows whether a Jira release is safe to ship, with its blockers and links.
       config: true
+  graph:connector:
+    - key: green-light-verdict-connector
+      name: Green Light release verdicts
+      icons:
+        light: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+        dark: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+      objectTypes:
+        - atlassian:document
+      datasource:
+        onConnectionChange:
+          function: on-connection-change-fn
+      capabilities:
+        replicatesPermissions: false
+        syncFidelity: upsert
+        supportsIncrementalSync: false
   scheduledTrigger:
     - key: green-light-daily-digest
       function: daily-digest-fn
       interval: day
   function:
+    - key: on-connection-change-fn
+      handler: index.onConnectionChange
     - key: daily-digest-fn
       handler: index.dailyDigest
     - key: resolver
@@ -185,3 +202,6 @@ permissions:
     - read:graph:build:external
     - read:graph:deployment:external
     - read:graph:commit:external
+    - write:object:jira
+    - read:object:jira
+    - delete:object:jira
