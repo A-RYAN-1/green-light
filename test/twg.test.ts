@@ -130,6 +130,19 @@ describe("GraphThenDevStatus", () => {
     expect(logs[0]).toMatch(/graph failed for A-1, reading the Development summary: null nodes/);
   });
 
+  it("uses the Development summary when it has a newer build than the graph", async () => {
+    const logs: string[] = [];
+    const build = (state: "successful" | "failed", updatedAt: string) => ({ id: state, name: "build", url: "u", state, updatedAt });
+    const graph = { ...some, builds: [build("successful", "2026-11-19T13:00:00.000Z")] };
+    const summary = { ...some, builds: [build("failed", "2026-11-26T09:37:36.000-0500")] };
+    const r = await new GraphThenDevStatus(reader("teamwork-graph", graph), reader("dev-status", summary), (m) => logs.push(m)).read(ref("A-1"));
+    expect(r.origin).toBe("dev-status");
+    expect(r.builds[0]!.state).toBe("failed");
+    expect(logs[0]).toMatch(/graph is behind Jira for A-1/);
+    const same = await new GraphThenDevStatus(reader("teamwork-graph", summary), reader("dev-status", summary)).read(ref("A-1"));
+    expect(same.origin).toBe("teamwork-graph");
+  });
+
   it("raises the graph error when both fail", async () => {
     await expect(new GraphThenDevStatus(reader("teamwork-graph", new Error("null nodes")), reader("dev-status", new Error("403"))).read(ref("A-1"))).rejects.toThrow("null nodes");
   });

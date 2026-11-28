@@ -13,7 +13,7 @@ export interface TwgSourceOptions {
   log?: (msg: string) => void;
 }
 
-/** Graph first; on a graph failure the fallback answers, and when it fails too the graph error is raised. */
+/** Graph first; on a graph failure, or when the fallback has newer builds or deployments, the fallback answers; when both fail the graph error is raised. */
 export class GraphThenDevStatus implements DevEvidenceReader {
   readonly origin = "teamwork-graph" as const;
 
@@ -24,8 +24,9 @@ export class GraphThenDevStatus implements DevEvidenceReader {
   ) {}
 
   async read(issue: IssueRef): Promise<OriginTagged> {
+    let fromGraph: DevEvidence | null;
     try {
-      return { ...(await this.graph.read(issue) as DevEvidence), origin: this.graph.origin };
+      fromGraph = await this.graph.read(issue);
     } catch (e) {
       this.log(`green-light: graph failed for ${issue.key}, reading the Development summary: ${e instanceof Error ? e.message : String(e)}`);
       try {
@@ -35,7 +36,24 @@ export class GraphThenDevStatus implements DevEvidenceReader {
         throw e;
       }
     }
+    // The graph can lag Jira by days (2026-11-28: MOBL-64's failed build of 11-26 was still missing), so a newer summary wins.
+    let summary: DevEvidence | null;
+    try {
+      summary = await this.fallback.read(issue);
+    } catch {
+      return { ...(fromGraph as DevEvidence), origin: this.graph.origin };
+    }
+    if (newest(summary) > newest(fromGraph)) {
+      this.log(`green-light: graph is behind Jira for ${issue.key}, reading the Development summary`);
+      return { ...(summary as DevEvidence), origin: this.fallback.origin };
+    }
+    return { ...(fromGraph as DevEvidence), origin: this.graph.origin };
   }
+}
+
+/** Newest build or deployment time, 0 when there is none. */
+function newest(ev: DevEvidence | null): number {
+  return Math.max(0, ...[...(ev?.builds ?? []), ...(ev?.deployments ?? [])].map((r) => Date.parse(r.updatedAt) || 0));
 }
 
 export class TwgEvidenceSource extends JiraEvidenceSource {

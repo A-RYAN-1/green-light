@@ -90,7 +90,7 @@ export async function dailyDigest(_event, context) {
     return;
   }
   const info = await api.getJson('/rest/api/3/serverInfo');
-  const source = new TwgEvidenceSource(api, forgeGraphApi(), String(info.baseUrl).replace(/\/$/, ''), cloudId, { log: () => {} });
+  const source = new TwgEvidenceSource(api, forgeGraphApi(), String(info.baseUrl).replace(/\/$/, ''), cloudId, { log: console.log });
   const projects = (await api.getJson('/rest/api/3/project/search', { maxResults: '50' }))?.values ?? [];
   let written = 0;
   for (const project of projects) {
