@@ -195,6 +195,54 @@ function changeLine(c) {
   return `${move}${bits.length ? ` (${bits.join('; ')})` : ''}`;
 }
 
+const OUTLOOK = {
+  ready: { label: 'Ready', appearance: 'success' },
+  'on-track': { label: 'On track', appearance: 'success' },
+  'at-risk': { label: 'At risk', appearance: 'inprogress' },
+  'will-miss': { label: 'Will miss the date', appearance: 'removed' },
+  overdue: { label: 'Overdue', appearance: 'removed' },
+  'no-history': { label: 'Not enough checks yet', appearance: 'default' },
+};
+
+const Forecast = ({ forecast }) => {
+  if (!forecast) return null;
+  const o = OUTLOOK[forecast.outlook] ?? OUTLOOK['no-history'];
+  return (
+    <Box xcss={card}>
+      <Stack space="space.150">
+        <Inline space="space.150" alignBlock="center" shouldWrap>
+          <Heading as="h3">Forecast</Heading>
+          <Lozenge appearance={o.appearance} isBold>{o.label}</Lozenge>
+          {forecast.daysLeft !== null ? (
+            <Text size="small" color="color.text.subtlest">
+              {forecast.daysLeft >= 0 ? `${forecast.daysLeft} days to the release date` : `${-forecast.daysLeft} days past the release date`}
+            </Text>
+          ) : null}
+        </Inline>
+        <Text>{forecast.reason}</Text>
+        {forecast.open.length > 0 ? (
+          <Stack space="space.075">
+            {forecast.open.map((i) => (
+              <Inline key={i.key} space="space.100" alignBlock="center" shouldWrap>
+                <Lozenge appearance={i.verdict === 'red' ? 'removed' : 'inprogress'}>{i.key}</Lozenge>
+                <Text size="small" color="color.text.subtle">
+                  open since {new Date(i.openSince).toLocaleDateString()}
+                  {i.rules.length ? `: ${i.rules.map(ruleName).join(', ')}` : ''}
+                </Text>
+              </Inline>
+            ))}
+          </Stack>
+        ) : null}
+        {forecast.flippers.length > 0 ? (
+          <Text size="small" color="color.text.subtle">
+            Keeps flipping: {forecast.flippers.map((f) => `${f.key} (${f.flips} changes)`).join(', ')}
+          </Text>
+        ) : null}
+      </Stack>
+    </Box>
+  );
+};
+
 const History = ({ history, change, trend }) => {
   if (!history || history.length === 0) return null;
   const shown = [...history].reverse().slice(0, 8);
@@ -337,6 +385,7 @@ const App = () => {
           <Summary data={data} />
           <EvidenceNote origins={data.result.evidenceOrigins ?? []} />
           <ReleaseFindings findings={data.result.releaseFindings} />
+          <Forecast forecast={data.forecast} />
           <History history={data.history} change={data.change} trend={data.trend} />
           <ItemsTable items={data.result.items} />
         </Stack>
