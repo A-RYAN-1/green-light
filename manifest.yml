@@ -76,7 +76,7 @@ modules:
       name: Check release
       function: check-release-fn
       actionVerb: GET
-      description: Checks a Jira version against its pull requests, builds, deployments and runbook and returns the verdict, score and every reason with links.
+      description: Checks a Jira version against its pull requests, builds, deployments and runbook and returns the verdict, score, every reason with links, what changed since yesterday and a forecast of whether the release will be green by its date.
       inputs:
         projectKey:
           title: Project key

@@ -13,6 +13,7 @@ import {
   COMMENT_MARKER,
 } from '../../dist/captain/captain.js';
 import { baselineAgo, changeSince, describeChange, snapshotOf } from '../../dist/history/history.js';
+import { forecastRelease } from '../../dist/history/forecast.js';
 
 // Rovo calls these with the action inputs as the payload. They run as the asking user.
 
@@ -80,9 +81,24 @@ export async function sinceYesterday(projectKey, version, result) {
   }
 }
 
+/** GL-19: will the release be green by its date? Read from the stored checks plus this one; nothing is written. */
+export async function forecastFor(projectKey, version, result, releaseDate) {
+  try {
+    const stored = await kvs.get(`release-history:${projectKey}:${version.id}`);
+    const now = new Date();
+    const history = [...(Array.isArray(stored) ? stored : []), snapshotOf(result, now.toISOString())];
+    return forecastRelease(history, now, releaseDate ?? null);
+  } catch (e) {
+    console.error(`green-light: could not read the history for the forecast: ${e instanceof Error ? e.message : String(e)}`);
+    return null;
+  }
+}
+
 export const checkRelease = guarded(async (payload, context) => {
-  const { version, result, checkedAt } = await load(payload, context);
-  const since = await sinceYesterday(String(payload?.projectKey ?? '').trim().toUpperCase(), version, result);
+  const { version, result, checkedAt, releaseDate } = await load(payload, context);
+  const projectKey = String(payload?.projectKey ?? '').trim().toUpperCase();
+  const since = await sinceYesterday(projectKey, version, result);
+  const forecast = await forecastFor(projectKey, version, result, releaseDate);
   return {
     ok: true,
     version: version.name,
@@ -91,9 +107,12 @@ export const checkRelease = guarded(async (payload, context) => {
     checkedAt,
     evidence: result.evidenceOrigins ?? [],
     changedSince: since?.change ?? undefined,
+    forecast: forecast ?? undefined,
     answer: stale(checkedAt) + provenance(result) + verdictText(result) + (since ? `
 
-${since.text}` : ''),
+${since.text}` : '') + (forecast ? `
+
+Forecast (${forecast.outlook}): ${forecast.reason}` : ''),
   };
 });
 
