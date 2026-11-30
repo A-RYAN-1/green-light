@@ -114,6 +114,7 @@ export async function dailyDigest(_event, context) {
         written += 1;
         const wrote = await writeVerdictDocument(verdictDocument(project.key, release, result, checkedAt, before[0]?.checkedAt ?? checkedAt, release.url ?? `${String(info.baseUrl).replace(/\/$/, '')}/projects/${project.key}`));
         if (wrote.written) console.log(`green-light: graph document written for ${project.key} ${version.name}`);
+        else console.log(`green-light: graph document not written for ${project.key} ${version.name}: ${wrote.reason}`);
         console.log(`green-light: digest ${project.key} ${version.name} ${result.verdict} score ${result.score} page ${page.id} ${page.created ? 'created' : 'updated'}`);
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e);
