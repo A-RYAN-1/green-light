@@ -5,6 +5,7 @@ import { TwgEvidenceSource, SourceError } from '../../dist/sources/index.js';
 import { load, provenance } from '../actions/index.js';
 import { blockersOf, CaptainError, issueStatus } from '../../dist/captain/captain.js';
 import { appendSnapshot, changeSince, snapshotOf, trendOf } from '../../dist/history/history.js';
+import { forecastRelease } from '../../dist/history/forecast.js';
 import { forgeJiraApi, forgeGraphApi, cloudIdOf } from '../../dist/sources/forge-api.js';
 
 // @forge/resolver is CommonJS; under ESM its default import is the module object, so unwrap it.
@@ -88,6 +89,7 @@ resolver.define('getReleaseResult', async ({ payload, context }) => {
       history: history.map((h) => ({ checkedAt: h.checkedAt, verdict: h.verdict, score: h.score })),
       change,
       trend: trendOf(history),
+      forecast: forecastRelease(history, new Date(checkedAt), release.releaseDate ?? null),
     };
   } catch (e) {
     if (e instanceof SourceError) return { ok: false, error: e.message, itemKey: e.itemKey ?? null };
