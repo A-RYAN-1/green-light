@@ -22,7 +22,10 @@ export function forgeJiraApi(): JiraApi {
       try {
         res = await get("user", url);
       } catch (e) {
-        console.error(`green-light: user request failed for ${path}: ${e instanceof Error ? e.message : String(e)}`);
+        const msg = e instanceof Error ? e.message : String(e);
+        // Scheduled triggers have no user, so asUser always fails this way and the app fallback answers.
+        // Logging it filled the 100-line log cap of every digest run and hid the real results.
+        if (!msg.includes("AUTH_TYPE_UNAVAILABLE")) console.error(`green-light: user request failed for ${path}: ${msg}`);
       }
       if (!res || res.status === 401 || res.status === 403) {
         if (res) console.error(`green-light: user request got ${res.status} for ${path}`);
