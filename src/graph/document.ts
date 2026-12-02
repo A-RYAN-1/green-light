@@ -13,7 +13,7 @@ export interface VerdictDocument {
   createdAt: string;
   lastUpdatedAt: string;
   permissions: Array<{ accessControls: Array<{ principals: Array<{ type: "ATLASSIAN_WORKSPACE" }> }> }>;
-  "atlassian:document": { type: { category: "page" }; content: { mimeType: "text/plain"; text: string } };
+  "atlassian:document": { type: { category: "PAGE" }; content: { mimeType: "text/plain"; text: string } };
 }
 
 /** One stable id per release, so each run replaces the previous document instead of adding one. */
@@ -36,6 +36,6 @@ export function verdictDocument(projectKey: string, release: Release, result: Re
     createdAt,
     lastUpdatedAt: checkedAt,
     permissions: [{ accessControls: [{ principals: [{ type: "ATLASSIAN_WORKSPACE" }] }] }],
-    "atlassian:document": { type: { category: "page" }, content: { mimeType: "text/plain", text } },
+    "atlassian:document": { type: { category: "PAGE" }, content: { mimeType: "text/plain", text } },
   };
 }
