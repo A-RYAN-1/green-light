@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { evaluateRelease } from "../src/engine/index.js";
-import { ALERT_MARKER, alertCommentAdf, alertMarker, newlyRed, COMMENT_MARKER, CaptainError, blockerCommentAdf, releaseNotesStorage, blockerComment, blockersOf, FIX_HINT, issueStatus, asIfDone, pickVersion, validateTransition, releaseNotesDraft, verdictText } from "../src/captain/captain.js";
+import { ALERT_MARKER, alertCommentAdf, alertMarker, newlyRed, COMMENT_MARKER, CaptainError, blockerCommentAdf, releaseNotesStorage, blockerComment, blockersOf, FIX_HINT, issueStatus, asIfDone, pickVersion, validateTransition, releaseNotesDraft, verdictText, goNoGoText } from "../src/captain/captain.js";
 import type { ReleaseResult } from "../src/engine/index.js";
 import { item as wi, release as rel } from "./fixtures.js";
 
@@ -155,5 +155,20 @@ describe("asIfDone", () => {
     expect(alertMarker("2026-11-25T08:00:00.000Z")).toBe(`${ALERT_MARKER} 2026-11-25`);
     expect(text).toContain("Green Light alert 2026-11-25: M-1 turned red in Mobile 2.4.0 since the check at 2026-11-24 02:30 UTC");
     expect(text).toContain("https://x/M-1");
+  });
+});
+
+describe("goNoGoText", () => {
+  it("is NO-GO with the first fix per red item and the forecast", () => {
+    const t = goNoGoText(result, { outlook: "will-miss", reason: "late" });
+    expect(t).toMatch(/^NO-GO: Mobile 2.4.0/);
+    expect(t).toContain("Fix first, M-1 Login: PR open");
+    expect(t).toContain("1 amber item: M-2");
+    expect(t).toContain("Forecast (will-miss): late");
+  });
+  it("is GO when green and on track", () => {
+    const green: ReleaseResult = { ...result, verdict: "green", items: [result.items[2]!], releaseFindings: [], counts: { green: 1, amber: 0, red: 0 }, score: 100 };
+    expect(goNoGoText(green, { outlook: "on-track", reason: "ok" })).toMatch(/^GO: /);
+    expect(goNoGoText(green, { outlook: "will-miss", reason: "late" })).toMatch(/^GO, BUT AT RISK/);
   });
 });

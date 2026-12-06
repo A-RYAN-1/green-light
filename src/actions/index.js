@@ -6,6 +6,7 @@ import {
   CaptainError,
   pickVersion,
   blockersOf,
+  goNoGoText,
   verdictText,
   releaseNotesDraft,
   releaseNotesStorage,
@@ -114,6 +115,14 @@ ${since.text}` : '') + (forecast ? `
 
 Forecast (${forecast.outlook}): ${forecast.reason}` : ''),
   };
+});
+
+/** GL-20: the go or no-go brief, one answer for the release meeting. */
+export const goNoGo = guarded(async (payload, context) => {
+  const { version, result, checkedAt, releaseDate } = await load(payload, context);
+  const projectKey = String(payload?.projectKey ?? '').trim().toUpperCase();
+  const forecast = await forecastFor(projectKey, version, result, releaseDate);
+  return { ok: true, version: version.name, verdict: result.verdict, checkedAt, answer: stale(checkedAt) + provenance(result) + goNoGoText(result, forecast) };
 });
 
 export const listBlockers = guarded(async (payload, context) => {
