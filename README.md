@@ -29,19 +29,19 @@ Not deployed yet to a public URL: the app is installed on a Forge demo site, whi
 
 Release Captain answering "Is Mobile 2.4.0 safe to ship?" on the demo site (2026-11-24, dark theme, real data): red, with each blocker and its reason.
 
-![Release Captain says Mobile 2.4.0 is not safe to ship](docs/images/rovo-answer-red-dark.png)
+<p align="center"><img src="docs/images/rovo-answer-red-dark.png" alt="Release Captain says Mobile 2.4.0 is not safe to ship" width="860"></p>
 
-Screenshots taken on the demo site on 2026-11-19 (dark theme), all from real data. The page for `Mobile 2.4.0`:
+Screenshots taken on the demo site on 2026-12-06 (dark theme), all from real data. The page for `Mobile 2.4.0`:
 
-![Green Light page, Mobile 2.4.0](docs/images/mobile-page-dark.png)
+<p align="center"><img src="docs/images/mobile-page-dark.png" alt="Green Light page, Mobile 2.4.0" width="860"></p>
 
 The work items, red first (state of 2026-11-19). MOBL-61 was red because its latest deployment to staging really failed (a workflow run marked failed on purpose); MOBL-58 and MOBL-64 were green; MOBL-60's pull request is open on purpose; MOBL-62 and MOBL-63 have no pull request. Since then MOBL-59 and MOBL-64 were failed on purpose to test the red alert (GL-17), so the live verdict is now 2 red, 3 amber, 2 green:
 
-![Work items, Mobile 2.4.0](docs/images/mobile-items-dark.png)
+<p align="center"><img src="docs/images/mobile-items-dark.png" alt="Work items, Mobile 2.4.0" width="860"></p>
 
 Release Captain also writes, always after a confirmation card, and always as the signed-in user, so Jira and Confluence permissions decide what is allowed. `comment-on-blockers` adds one comment to each red work item, and `publish-release-notes` creates a Confluence page in a space you name; open problems stay in the notes:
 
-![Confirmation card for publishing release notes](docs/images/captain-publish-card-dark.png)
+<p align="center"><img src="docs/images/captain-publish-card-dark.png" alt="Confirmation card for publishing release notes" width="860"></p>
 
 Screenshots of the Rovo answer and of the written comment and page on the real-data release are pending a fresh run.
 
@@ -82,29 +82,31 @@ Screenshots of the Rovo answer and of the written comment and page on the real-d
 
 **Jira issue panel** (GL-12, PR #42, 2026-11-20). A panel on every work item in a release that shows whether the item blocks its release, the release name and score, each reason with its link, and a "To fix" line for the first finding. It runs the same engine as the page. Checked live on MOBL-61: Blocks the release, Mobile 2.4.0, score 28, "latest deployment to staging failed", "Fix the failed deployment and deploy again."
 
-![Green Light panel on MOBL-61](docs/images/issue-panel-dark.png)
+<p align="center"><img src="docs/images/issue-panel-dark.png" alt="Green Light panel on MOBL-61" width="860"></p>
 
 **Verdict history** (GL-13, PR #44, 2026-11-21). Every check of a release is kept in app storage (the newest 20 per release; a check that finds the same state only refreshes the time of the last one). The release page shows a History card with the score trend, what changed since the previous check per work item (turned red or green, reasons that appeared or cleared, items that joined or left) and the recent checks. Checked live on Mobile 2.4.0 over six checks: after the staging deployment and the pull request link were recorded, the card showed "score +29, verdict red to amber", MOBL-59 amber to green and MOBL-61 red to green, and the trend read "Score is rising".
 
-![Green Light history card on Mobile 2.4.0](docs/images/history-dark.png)
+<p align="center"><img src="docs/images/history-dark.png" alt="Green Light history card on Mobile 2.4.0" width="860"></p>
 
 **Workflow validator** (GL-14, PR #46, #47, 2026-11-21). A Jira workflow validator, "Green Light release check", added to the transition into Done. It judges the work item as if it were already Done: a failed build, a failed deployment or a linked pull request that is not merged makes it red, the move is refused, and the message names each reason with how to fix it. Amber and green items pass, and so does an item with no fix version or no evidence, because blocking on evidence nobody can supply would only stop work. It reads live evidence first and the last page check if that fails, and logs whether it allowed or blocked each move. Checked live on MOBL-60 (In Progress, pull request open): moving it to Done showed "Transition failed" with the text below and the status stayed In Progress. The first version judged the item by its old status and let this same move through; the live test found that, and PR #47 fixed it.
 
-![Jira refusing the move of MOBL-60 to Done](docs/images/validator-block-dark.png)
+<p align="center"><img src="docs/images/validator-block-dark.png" alt="Jira refusing the move of MOBL-60 to Done" width="860"></p>
 
 Setup is one step in Jira: edit the workflow, open the transition into Done, add "Green Light release check" under Validate details, and publish. The site used for this check is on a paid plan; Jira Free probably restricts custom workflow validators (not checked on a Free site).
 
 **Daily release digest** (GL-15, 2026-11-23). A scheduled trigger runs once a day, checks every unreleased version on the site and writes one Confluence page per release, "<version> release digest", in the space named by the `DIGEST_SPACE` variable. The page shows the verdict, score, what changed since the last check (from the GL-13 history) and the reasons with their links. The next run updates the same page, never a second one: the page id is kept in app storage, and a page that already has the title is adopted instead of failing. The Checks table shows the newest 7 checks with dates like 2026-11-24 02:30 UTC. Only the Jira install writes the page, because each install keeps its own history in its own storage (2026-11-24; live check pending the next daily run). A release with more than 500 work items is skipped with a log line rather than given a partial verdict. The trigger runs as the app, so the app account needs access to the space.
 
-![Mobile 2.4.0 release digest page in Confluence](docs/images/digest-dark.png)
+<p align="center"><img src="docs/images/digest-dark.png" alt="Mobile 2.4.0 release digest page in Confluence" width="860"></p>
 
 **What changed since yesterday** (GL-16, 2026-11-25). Release Captain's `check-release` answer now ends with one paragraph that compares the live check with the state 24 hours ago, read from the stored history (page and digest checks): the verdict and score move, and each work item that got worse or better with the rules that appeared or cleared. A history younger than 24 hours is compared from its first check and says so. History entries now keep when their state began, because re-checking an unchanged state only refreshed the last entry's time. Checked live on the demo site on 2026-11-25.
 
-![Release Captain answering what changed since yesterday](docs/images/since-yesterday-dark.png)
+<p align="center"><img src="docs/images/since-yesterday-dark.png" alt="Release Captain answering what changed since yesterday" width="860"></p>
 
 **Red alerts** (GL-17, 2026-11-28). When the digest finds an item that was not red at the last check and is red now, it adds one comment to that Jira work item with the rules that failed and a link to each piece of evidence, and does not repeat it while the item stays red. Checked live on the demo site: a staging deployment of MOBL-64 was failed on purpose on 2026-11-26, and the 2026-11-28 digest commented "Green Light alert 2026-11-28: MOBL-64 turned red in Mobile 2.4.0 since the check at 2026-11-28 13:47 UTC" with the failed build and the still-open pull request of the MOBL-64 branch as reasons (the Development panel shows the open pull request and the failing build).
 
-![Green Light alert comment on MOBL-64](docs/images/alert-comment-dark.png) Two live-check findings are fixed: the Teamwork Graph can lag Jira by days, so the Development summary decides when its newest build or deployment is newer (#62); and a failed build used to sort before a successful one with the same time (#54).
+<p align="center"><img src="docs/images/alert-comment-dark.png" alt="Green Light alert comment on MOBL-64" width="860"></p>
+
+Two live-check findings are fixed: the Teamwork Graph can lag Jira by days, so the Development summary decides when its newest build or deployment is newer (#62); and a failed build used to sort before a successful one with the same time (#54).
 
 Setup: `forge variables set DIGEST_SPACE <space key>`, then in the space open Space settings, Permissions, add the app account as an individual user with View, Add pages and Edit pages (the app cannot grant itself this). Checked live on the demo site, space `RD`: pages for the two unreleased MOBL versions were created and then updated by later runs; the Jira and Confluence installs of the app have separate storage but share one page, because a page that already has the title is adopted instead of created again (live check passed 2026-11-24: hourly runs from all installs updated the same two pages with no errors).
 
@@ -112,13 +114,13 @@ In Jira's new issue view a Forge panel stays hidden until it is switched on once
 
 **Release verdict in the Teamwork Graph** (GL-18, PR #64, #67, 2026-12-06). The hourly digest also writes each release's verdict into the Teamwork Graph as a PAGE document, so Rovo Search finds it without opening the app. The first category tried, `document`, was refused by the graph and `page` was refused too; the enum wants uppercase `PAGE` (#67). Checked live on the demo site: the 2026-12-06 05:26 UTC digest logged "graph document written" for MOBL Version 1.0 and Mobile 2.4.0, and Rovo Search for "Mobile 2.4.0 release verdict" lists "Mobile 2.4.0 release verdict: red" first, as a Green Light release evidence page updated an hour earlier.
 
-![Rovo Search finding the Mobile 2.4.0 verdict](docs/images/rovo-search-verdict-dark.png)
+<p align="center"><img src="docs/images/rovo-search-verdict-dark.png" alt="Rovo Search finding the Mobile 2.4.0 verdict" width="860"></p>
 
 **Release forecast** (GL-19, PR #65, 2026-12-01). From the kept checks the page and Release Captain work out how fast open items are being cleared, the estimated clear date, which items keep flipping between states and how long each has been open, and say whether the release will make its date. Checked live on 2026-12-01 on Mobile 2.4.0: "Will miss the date", 5 items open at 1.32 cleared a day, clear by 2026-12-05, and Release Captain gave the same line.
 
 **Go or no-go brief** (GL-20, PR #69, 2026-12-06). A new Release Captain action, `go-no-go`, gives one answer for the release meeting: GO, GO, BUT AT RISK or NO-GO, the red items to fix first with their first reason, the amber items and the forecast, then offers to comment on the blockers (the existing `comment-on-blockers` action, run only when the user says yes). Any red item or red release finding makes it NO-GO; a forecast of will-miss or overdue makes a green release GO, BUT AT RISK. Checked live on the demo site: "Is Mobile 2.4.0 a go or no-go?" answered NO-GO with score 28, MOBL-59 and MOBL-64 as the red items, three amber items and the overdue forecast.
 
-![Release Captain giving the go or no-go brief](docs/images/go-no-go-dark.png)
+<p align="center"><img src="docs/images/go-no-go-dark.png" alt="Release Captain giving the go or no-go brief" width="860"></p>
 
 **Release Captain writes** (GL-11, PR #29, #30). Two more Rovo actions, `publish-release-notes` (creates a Confluence page, scopes `write:page:confluence` and `read:space:confluence`) and `comment-on-blockers` (one Jira comment per red item, scope `write:jira-work`). Reads accept a version name with its prefix dropped when exactly one version ends with it; writes require the exact name and list the versions otherwise.
 
