@@ -58,6 +58,8 @@ modules:
       handler: index.validateDone
     - key: check-release-fn
       handler: index.checkRelease
+    - key: go-no-go-fn
+      handler: index.goNoGo
     - key: list-blockers-fn
       handler: index.listBlockers
     - key: draft-notes-fn
@@ -77,6 +79,7 @@ modules:
         - Draft the release notes
       actions:
         - check-release
+        - go-no-go
         - list-blockers
         - draft-release-notes
         - publish-release-notes
@@ -94,6 +97,22 @@ modules:
       function: check-release-fn
       actionVerb: GET
       description: Checks a Jira version against its pull requests, builds, deployments and runbook and returns the verdict, score, every reason with links, what changed since yesterday and a forecast of whether the release will be green by its date.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: Key of the Jira project, for example MOBL.
+        version:
+          title: Version
+          type: string
+          required: false
+          description: Full name of the Jira version exactly as in Jira, including any prefix, for example Mobile 2.4.0. Leave empty for the next unreleased version.
+    - key: go-no-go
+      name: Go or no-go
+      function: go-no-go-fn
+      actionVerb: GET
+      description: Gives one go or no-go answer for a release: the decision, the red items to fix first with their first reason, the amber items and the forecast of whether it will be green by its date.
       inputs:
         projectKey:
           title: Project key

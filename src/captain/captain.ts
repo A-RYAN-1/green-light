@@ -84,6 +84,22 @@ export function verdictText(result: ReleaseResult): string {
   return lines.join("\n");
 }
 
+/** GL-20: one go or no-go answer. Red items stop the release (no-go); amber and a missed forecast are named, never hidden. Each item gets its first fix. */
+export function goNoGoText(result: ReleaseResult, forecast?: { outlook: string; reason: string } | null): string {
+  const reds = blockersOf(result, false);
+  const ambers = blockersOf(result).filter((b) => b.verdict === "amber");
+  const late = forecast && (forecast.outlook === "will-miss" || forecast.outlook === "overdue");
+  const nogo = result.verdict === "red" || result.releaseFindings.some((f) => f.severity === "red");
+  const head = nogo ? "NO-GO" : late ? "GO, BUT AT RISK" : "GO";
+  const lines = [`${head}: ${result.name} is ${WORD[result.verdict]} (score ${result.score}).`];
+  for (const f of result.releaseFindings) lines.push(`- Release: ${f.message}`);
+  for (const b of reds) lines.push(`- Fix first, ${b.key} ${b.summary}: ${b.reasons[0] ? `${b.reasons[0].message}` : "red"}`);
+  if (ambers.length > 0) lines.push(`- ${ambers.length} amber item${ambers.length === 1 ? "" : "s"}: ${ambers.map((b) => b.key).join(", ")}`);
+  if (forecast) lines.push(`Forecast (${forecast.outlook}): ${forecast.reason}`);
+  if (reds.length > 0) lines.push("Say \"comment on the blockers\" and I will ask the owner of each red item to resolve it.");
+  return lines.join("\n");
+}
+
 /** Markdown release notes from what the evidence shows; open problems are listed, never hidden. */
 export function releaseNotesDraft(result: ReleaseResult, releaseDate?: string | null): string {
   const out: string[] = [`# ${result.name} release notes (draft)`, ""];
