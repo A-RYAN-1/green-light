@@ -46,7 +46,7 @@ modules:
   scheduledTrigger:
     - key: green-light-daily-digest
       function: daily-digest-fn
-      interval: hour
+      interval: day
   function:
     - key: on-connection-change-fn
       handler: index.onConnectionChange
