@@ -116,6 +116,10 @@ In Jira's new issue view a Forge panel stays hidden until it is switched on once
 
 **Release forecast** (GL-19, PR #65, 2026-12-01). From the kept checks the page and Release Captain work out how fast open items are being cleared, the estimated clear date, which items keep flipping between states and how long each has been open, and say whether the release will make its date. Checked live on 2026-12-01 on Mobile 2.4.0: "Will miss the date", 5 items open at 1.32 cleared a day, clear by 2026-12-05, and Release Captain gave the same line.
 
+**Go or no-go brief** (GL-20, PR #69, 2026-12-06). A new Release Captain action, `go-no-go`, gives one answer for the release meeting: GO, GO, BUT AT RISK or NO-GO, the red items to fix first with their first reason, the amber items and the forecast, then offers to comment on the blockers (the existing `comment-on-blockers` action, run only when the user says yes). Any red item or red release finding makes it NO-GO; a forecast of will-miss or overdue makes a green release GO, BUT AT RISK. Checked live on the demo site: "Is Mobile 2.4.0 a go or no-go?" answered NO-GO with score 28, MOBL-59 and MOBL-64 as the red items, three amber items and the overdue forecast.
+
+![Release Captain giving the go or no-go brief](docs/images/go-no-go-dark.png)
+
 **Release Captain writes** (GL-11, PR #29, #30). Two more Rovo actions, `publish-release-notes` (creates a Confluence page, scopes `write:page:confluence` and `read:space:confluence`) and `comment-on-blockers` (one Jira comment per red item, scope `write:jira-work`). Reads accept a version name with its prefix dropped when exactly one version ends with it; writes require the exact name and list the versions otherwise.
 
 **MCP tools** (GL-6, PR #8). The same three actions exposed through Forge's `rovo:mcp` module (Preview), running with the calling user's Jira permissions. See [docs/mcp.md](docs/mcp.md).
@@ -287,6 +291,7 @@ Roadmap:
 - [x] GL-17 comment on items that turned red (PR #60, #61, #62; checked 2026-11-28)
 - [x] GL-18 release verdict as a Teamwork Graph document (PR #64, #67; checked 2026-12-06)
 - [x] GL-19 release forecast (PR #65; checked 2026-12-01)
+- [x] GL-20 go or no-go brief (PR #69; checked 2026-12-06)
 - [ ] Fresh screenshots of the Rovo answer, the written comment and the Confluence page on real data
 
 ## Credits
