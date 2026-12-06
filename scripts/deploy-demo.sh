@@ -14,4 +14,4 @@ grep -q "$DEMO_APP_ID" manifest.yml
 npm ci --no-audit --no-fund
 npm run build
 forge variables set -e production DIGEST_SPACE RD
-forge deploy -e production --non-interactive
+forge deploy -e production --non-interactive --approve MAJOR_VERSION_RULE
