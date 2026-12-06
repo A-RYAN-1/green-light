@@ -4,7 +4,7 @@ A Forge app for Jira that answers one question before a release: **is it safe to
 
 For a Jira version it checks every work item against its pull requests, builds, deployments and the linked rollback runbook, and marks the release green, amber or red with the exact missing proof and a link to the evidence. A Rovo agent (Release Captain) answers the same question in chat, and the same three actions are exposed as MCP tools.
 
-<sub>Last updated: 2026-11-28 &middot; Private, in development for Atlassian Codegeist 2026 &middot; the Jira page, Rovo agent and MCP tools are live on a Forge demo site and read real GitHub evidence only: no synthetic data, no connector</sub>
+<sub>Last updated: 2026-12-06 &middot; Private, in development for Atlassian Codegeist 2026 &middot; the Jira page, Rovo agent and MCP tools are live on a Forge demo site and read real GitHub evidence only: no synthetic data, no connector</sub>
 
 ## Contents
 
@@ -109,6 +109,12 @@ Setup is one step in Jira: edit the workflow, open the transition into Done, add
 Setup: `forge variables set DIGEST_SPACE <space key>`, then in the space open Space settings, Permissions, add the app account as an individual user with View, Add pages and Edit pages (the app cannot grant itself this). Checked live on the demo site, space `RD`: pages for the two unreleased MOBL versions were created and then updated by later runs; the Jira and Confluence installs of the app have separate storage but share one page, because a page that already has the title is adopted instead of created again (live check passed 2026-11-24: hourly runs from all installs updated the same two pages with no errors).
 
 In Jira's new issue view a Forge panel stays hidden until it is switched on once per user: open the apps icon under the issue title (the circle with a dot) and choose Green Light.
+
+**Release verdict in the Teamwork Graph** (GL-18, PR #64, #67, 2026-12-06). The hourly digest also writes each release's verdict into the Teamwork Graph as a PAGE document, so Rovo Search finds it without opening the app. The first category tried, `document`, was refused by the graph and `page` was refused too; the enum wants uppercase `PAGE` (#67). Checked live on the demo site: the 2026-12-06 05:26 UTC digest logged "graph document written" for MOBL Version 1.0 and Mobile 2.4.0, and Rovo Search for "Mobile 2.4.0 release verdict" lists "Mobile 2.4.0 release verdict: red" first, as a Green Light release evidence page updated an hour earlier.
+
+![Rovo Search finding the Mobile 2.4.0 verdict](docs/images/rovo-search-verdict-dark.png)
+
+**Release forecast** (GL-19, PR #65, 2026-12-01). From the kept checks the page and Release Captain work out how fast open items are being cleared, the estimated clear date, which items keep flipping between states and how long each has been open, and say whether the release will make its date. Checked live on 2026-12-01 on Mobile 2.4.0: "Will miss the date", 5 items open at 1.32 cleared a day, clear by 2026-12-05, and Release Captain gave the same line.
 
 **Release Captain writes** (GL-11, PR #29, #30). Two more Rovo actions, `publish-release-notes` (creates a Confluence page, scopes `write:page:confluence` and `read:space:confluence`) and `comment-on-blockers` (one Jira comment per red item, scope `write:jira-work`). Reads accept a version name with its prefix dropped when exactly one version ends with it; writes require the exact name and list the versions otherwise.
 
@@ -279,6 +285,8 @@ Roadmap:
 - [x] GL-15 daily release digest page in Confluence (PR #49; checked 2026-11-24)
 - [x] GL-16 what changed since yesterday in Release Captain (PR #58; checked 2026-11-25)
 - [x] GL-17 comment on items that turned red (PR #60, #61, #62; checked 2026-11-28)
+- [x] GL-18 release verdict as a Teamwork Graph document (PR #64, #67; checked 2026-12-06)
+- [x] GL-19 release forecast (PR #65; checked 2026-12-01)
 - [ ] Fresh screenshots of the Rovo answer, the written comment and the Confluence page on real data
 
 ## Credits
