@@ -6,3 +6,6 @@ coverage/
 *.local.md
 static/*/build/
 .DS_Store
+
+docs/raw/
+docs/work/
