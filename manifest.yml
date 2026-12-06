@@ -112,7 +112,7 @@ modules:
       name: Go or no-go
       function: go-no-go-fn
       actionVerb: GET
-      description: Gives one go or no-go answer for a release: the decision, the red items to fix first with their first reason, the amber items and the forecast of whether it will be green by its date.
+      description: Gives one go or no-go answer for a release, with the decision, the red items to fix first with their first reason, the amber items and the forecast of whether it will be green by its date.
       inputs:
         projectKey:
           title: Project key
