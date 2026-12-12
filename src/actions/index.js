@@ -4,6 +4,8 @@ import { TwgEvidenceSource, SourceError } from '../../dist/sources/index.js';
 import { forgeJiraApi, forgeGraphApi, forgeWriter, cloudIdOf } from '../../dist/sources/forge-api.js';
 import {
   CaptainError,
+  cleanProjectKey,
+  cleanSpaceKey,
   pickVersion,
   blockersOf,
   goNoGoText,
@@ -19,8 +21,7 @@ import { forecastRelease } from '../../dist/history/forecast.js';
 // Rovo calls these with the action inputs as the payload. They run as the asking user.
 
 export async function load(payload, context, exact = false) {
-  const projectKey = String(payload?.projectKey ?? '').trim().toUpperCase();
-  if (!projectKey) throw new CaptainError('Which Jira project key should I check?');
+  const projectKey = cleanProjectKey(payload?.projectKey);
   const api = forgeJiraApi();
   const project = await api.getJson(`/rest/api/3/project/${encodeURIComponent(projectKey)}`);
   const versions = await api.getJson(`/rest/api/3/project/${encodeURIComponent(projectKey)}/versions`);
@@ -97,7 +98,7 @@ export async function forecastFor(projectKey, version, result, releaseDate) {
 
 export const checkRelease = guarded(async (payload, context) => {
   const { version, result, checkedAt, releaseDate } = await load(payload, context);
-  const projectKey = String(payload?.projectKey ?? '').trim().toUpperCase();
+  const projectKey = cleanProjectKey(payload?.projectKey);
   const since = await sinceYesterday(projectKey, version, result);
   const forecast = await forecastFor(projectKey, version, result, releaseDate);
   return {
@@ -120,7 +121,7 @@ Forecast (${forecast.outlook}): ${forecast.reason}` : ''),
 /** GL-20: the go or no-go brief, one answer for the release meeting. */
 export const goNoGo = guarded(async (payload, context) => {
   const { version, result, checkedAt, releaseDate } = await load(payload, context);
-  const projectKey = String(payload?.projectKey ?? '').trim().toUpperCase();
+  const projectKey = cleanProjectKey(payload?.projectKey);
   const forecast = await forecastFor(projectKey, version, result, releaseDate);
   return { ok: true, version: version.name, verdict: result.verdict, checkedAt, answer: stale(checkedAt) + provenance(result) + goNoGoText(result, forecast) };
 });
@@ -138,8 +139,7 @@ export const draftReleaseNotes = guarded(async (payload) => {
 
 /** Creates a Confluence page with the release notes. Rovo asks the user to confirm a CREATE action first. */
 export const publishReleaseNotes = guarded(async (payload, context) => {
-  const spaceKey = String(payload?.spaceKey ?? '').trim();
-  if (!spaceKey) throw new CaptainError('Which Confluence space key should the release notes go into?');
+  const spaceKey = cleanSpaceKey(payload?.spaceKey);
   const { version, result, releaseDate } = await load(payload, context, true);
   const spaces = await forgeWriter.confluence('GET', `/wiki/api/v2/spaces?keys=${encodeURIComponent(spaceKey)}`);
   const space = spaces?.results?.[0];

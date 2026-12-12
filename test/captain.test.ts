@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { evaluateRelease } from "../src/engine/index.js";
-import { ALERT_MARKER, alertCommentAdf, alertMarker, newlyRed, COMMENT_MARKER, CaptainError, blockerCommentAdf, releaseNotesStorage, blockerComment, blockersOf, FIX_HINT, issueStatus, asIfDone, pickVersion, validateTransition, releaseNotesDraft, verdictText, goNoGoText } from "../src/captain/captain.js";
+import { ALERT_MARKER, alertCommentAdf, alertMarker, newlyRed, COMMENT_MARKER, CaptainError, blockerCommentAdf, releaseNotesStorage, blockerComment, blockersOf, FIX_HINT, issueStatus, asIfDone, pickVersion, cleanProjectKey, cleanSpaceKey, validateTransition, releaseNotesDraft, verdictText, goNoGoText } from "../src/captain/captain.js";
 import type { ReleaseResult } from "../src/engine/index.js";
 import { item as wi, release as rel } from "./fixtures.js";
 
@@ -171,4 +171,11 @@ describe("goNoGoText", () => {
     expect(goNoGoText(green, { outlook: "on-track", reason: "ok" })).toMatch(/^GO: /);
     expect(goNoGoText(green, { outlook: "will-miss", reason: "late" })).toMatch(/^GO, BUT AT RISK/);
   });
+});
+
+describe("untrusted action inputs", () => {
+  it("accepts and normalises a project key", () => expect(cleanProjectKey(" mobl ")).toBe("MOBL"));
+  it.each(["", "MOBL/../x", "A B", "M?x=1", "1ABC", "<script>"])("rejects project key %j", (k) => expect(() => cleanProjectKey(k)).toThrow(CaptainError));
+  it("accepts space keys", () => { expect(cleanSpaceKey("ENG")).toBe("ENG"); expect(cleanSpaceKey("~712020abc")).toBe("~712020abc"); });
+  it.each(["", "A&limit=1", "a b", "../x"])("rejects space key %j", (k) => expect(() => cleanSpaceKey(k)).toThrow(CaptainError));
 });

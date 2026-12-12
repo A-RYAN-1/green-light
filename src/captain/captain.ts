@@ -19,6 +19,21 @@ export class CaptainError extends Error {
 }
 
 /** Pick the version asked for by name; with no name, the unreleased one due soonest. */
+/** Rovo action inputs are untrusted text: accept only the shapes Jira and Confluence use before they reach a URL. */
+export function cleanProjectKey(input: unknown): string {
+  const key = String(input ?? "").trim().toUpperCase();
+  if (!key) throw new CaptainError("Which Jira project key should I check?");
+  if (!/^[A-Z][A-Z0-9_]{1,99}$/.test(key)) throw new CaptainError(`"${key.slice(0, 40)}" is not a Jira project key (letters, digits and underscore).`);
+  return key;
+}
+
+export function cleanSpaceKey(input: unknown): string {
+  const key = String(input ?? "").trim();
+  if (!key) throw new CaptainError("Which Confluence space key should the release notes go into?");
+  if (!/^[A-Za-z0-9~_-]{1,255}$/.test(key)) throw new CaptainError(`"${key.slice(0, 40)}" is not a Confluence space key.`);
+  return key;
+}
+
 export function pickVersion(versions: VersionRef[], name?: string, exact = false): VersionRef {
   const live = versions.filter((v) => !v.archived);
   const wanted = name?.trim();
