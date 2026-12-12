@@ -23,12 +23,13 @@ export function forgeJiraApi(): JiraApi {
         res = await get("user", url);
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e);
-        // Scheduled triggers have no user, so asUser always fails this way and the app fallback answers.
-        // Logging it filled the 100-line log cap of every digest run and hid the real results.
-        if (!msg.includes("AUTH_TYPE_UNAVAILABLE")) console.error(`green-light: user request failed for ${path}: ${msg}`);
+        // No user context (scheduled triggers, some Rovo calls): the app identity may answer.
+        // Any other failure is real and is not retried with more authority.
+        if (!msg.includes("AUTH_TYPE_UNAVAILABLE")) throw e;
       }
-      if (!res || res.status === 401 || res.status === 403) {
-        if (res) console.error(`green-light: user request got ${res.status} for ${path}`);
+      // 401 means there was no usable user token. 403 means the user is not allowed: the app must
+      // never widen that, so it is returned as an error instead of retried as the app.
+      if (!res || res.status === 401) {
         res = await get("app", url);
       }
       if (!res.ok) {
