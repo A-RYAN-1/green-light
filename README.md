@@ -4,7 +4,7 @@ A Forge app for Jira that answers one question before a release: **is it safe to
 
 For a Jira version it checks every work item against its pull requests, builds, deployments and the linked rollback runbook, and marks the release green, amber or red with the exact missing proof and a link to the evidence. A Rovo agent (Release Captain) answers the same question in chat, and the same three actions are exposed as MCP tools.
 
-<sub>Last updated: 2026-12-06 &middot; Private, in development for Atlassian Codegeist 2026 &middot; the Jira page, Rovo agent and MCP tools are live on a Forge demo site and read real GitHub evidence only: no synthetic data, no connector</sub>
+<sub>Last updated: 2026-12-16 &middot; Built for Atlassian Codegeist 2026 (Apps for Software Teams) &middot; the Jira page and Rovo agent are live on a Forge demo site and read real GitHub evidence only: no synthetic data, no connector</sub>
 
 ## Contents
 
@@ -21,21 +21,27 @@ For a Jira version it checks every work item against its pull requests, builds, 
 
 ## Try it
 
-Not deployed yet to a public URL: the app is installed on a Forge demo site, which is not public. To try it you need your own free Atlassian developer site (see [Deployment](#deployment)) with the free GitHub for Atlassian app connected to a repository. On the demo site, project `MOBL`, release `Mobile 2.4.0`, whose work items are linked to real pull requests, GitHub Actions runs and deployments of this repository:
+Demo video (2 minutes): https://youtu.be/Lfuh4o_l8Yg
+
+The app is installed on a Forge demo site, which is not public. To try it yourself you need a free Atlassian developer site (see [Deployment](#deployment)) with the free GitHub for Atlassian app connected to a repository, or the judges' installation link given with the Codegeist submission. On the demo site, project `MOBL`, release `Mobile 2.4.0`, whose work items are linked to real pull requests, GitHub Actions runs and deployments of this repository:
 
 1. Open the project, then the **Green Light** tab, and pick `Mobile 2.4.0`: the verdict is red, score 28, with 2 red, 3 amber and 2 green work items. Each reason links to the work item, whose Development panel lists the real evidence.
 2. In Rovo chat choose **Release Captain** and ask "What is blocking Mobile 2.4.0 in MOBL?": the answer lists the same reasons.
-3. Connect an MCP client with [docs/mcp.md](docs/mcp.md) and ask the same question.
+3. The same actions are exposed as MCP tools (see [docs/mcp.md](docs/mcp.md)); a live MCP client check is not shown, see Known limitations.
 
 Release Captain answering "Is Mobile 2.4.0 safe to ship?" on the demo site (2026-11-24, dark theme, real data): red, with each blocker and its reason.
 
 <p align="center"><img src="docs/images/rovo-answer-red-dark.png" alt="Release Captain says Mobile 2.4.0 is not safe to ship" width="860"></p>
 
-Screenshots taken on the demo site on 2026-12-06 (dark theme), all from real data. The page for `Mobile 2.4.0`:
+Screenshots taken on the demo site on 2026-12-15 and 2026-12-06 (dark theme), all from real data. The page for `Mobile 2.4.0` (release date moved to 2026-12-20 so the forecast reads "Will miss the date"):
 
 <p align="center"><img src="docs/images/mobile-page-dark.png" alt="Green Light page, Mobile 2.4.0" width="860"></p>
 
-The work items, red first (state of 2026-11-19). MOBL-61 was red because its latest deployment to staging really failed (a workflow run marked failed on purpose); MOBL-58 and MOBL-64 were green; MOBL-60's pull request is open on purpose; MOBL-62 and MOBL-63 have no pull request. Since then MOBL-59 and MOBL-64 were failed on purpose to test the red alert (GL-17), so the live verdict is now 2 red, 3 amber, 2 green:
+The forecast and the kept history of checks:
+
+<p align="center"><img src="docs/images/mobile-forecast-dark.png" alt="Forecast and history, Mobile 2.4.0" width="860"></p>
+
+The work items, red first (2026-12-15). MOBL-59 and MOBL-64 are red because their latest deployments to staging failed on purpose (the GL-17 test); MOBL-60 has merged code but is not Done, MOBL-62 is still building and MOBL-63 is Done with no pull request; MOBL-58 and MOBL-61 are green:
 
 <p align="center"><img src="docs/images/mobile-items-dark.png" alt="Work items, Mobile 2.4.0" width="860"></p>
 
@@ -43,7 +49,7 @@ Release Captain also writes, always after a confirmation card, and always as the
 
 <p align="center"><img src="docs/images/captain-publish-card-dark.png" alt="Confirmation card for publishing release notes" width="860"></p>
 
-Screenshots of the Rovo answer and of the written comment and page on the real-data release are pending a fresh run.
+The comment written on a red item and the Confluence digest page are in the feature list below.
 
 ## Features
 
@@ -272,6 +278,8 @@ Known limitations:
 - **The summary does not say which build ran last**, so failed builds are ordered last (pessimistic).
 - Bitbucket REST enrichment is not built. The Bitbucket merge check is a second Forge app (`merge-check/`); on the free Bitbucket plan a failed check is shown on the pull request but cannot block the Merge button (Required is Premium only), and it reads Jira over REST with an API token kept as an encrypted Forge variable.
 - The Rovo and MCP surfaces are Forge Preview features.
+- **MCP was not verified with a client (2026-12-16).** The admin Tools toggle is on, but Claude Code 2.1.347 authenticated and then could not list the tools, and `mcp-remote` got `400 Protocol or method header mismatch` from the preview endpoint, so no client check of the three MCP tools is shown.
+- **Release Captain's list links are written by the model.** In chat answers the links on red items come from the tool, but the amber item list can point to the wrong host (`jira.atlassian.com`); the evidence links on the Jira page are correct.
 
 Roadmap:
 
@@ -294,7 +302,7 @@ Roadmap:
 - [x] GL-18 release verdict as a Teamwork Graph document (PR #64, #67; checked 2026-12-06)
 - [x] GL-19 release forecast (PR #65; checked 2026-12-01)
 - [x] GL-20 go or no-go brief (PR #69; checked 2026-12-06)
-- [ ] Fresh screenshots of the Rovo answer, the written comment and the Confluence page on real data
+- [x] Fresh screenshots of the Jira page, forecast and work items on real data (2026-12-15)
 
 ## Credits
 
